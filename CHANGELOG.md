@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.6.0
+- Tarayıcıdan yönetim paneli (`/admin`): whitelist başvurularını onaylama, ban, oyundakiler.
+- Launcher kapanınca servise haber verir; oyuncu en geç 1 dakikada düşer.
+- Gerçek open.mp sunucusunda uçtan uca test.
+
 ## 0.5.0
 - Ban sistemi: oyuncu kodu, Discord id veya IP; süreli ya da süresiz (`npm run ban`).
 - Discord webhook log'u (IP yazılmaz).

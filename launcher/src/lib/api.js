@@ -56,6 +56,7 @@ function createClient(base, send = request) {
     config: () => send(base, '/v1/config'),
     heartbeat: () => authed('/v1/heartbeat'),
     play: (info) => authed('/v1/play', info),
+    bye: async () => { if (token) await send(base, '/v1/bye', { token }); },
     discordStart: () => authed('/v1/discord/start'),
     status: (serverId) => authed('/v1/status', { serverId }),
     cancel: (serverId) => authed('/v1/cancel', { serverId }),

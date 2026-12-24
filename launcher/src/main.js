@@ -202,5 +202,12 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(refresh, 15000);
   });
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', addPlayTime);
+  let saidBye = false;
+  app.on('will-quit', (event) => {
+    addPlayTime();
+    if (saidBye) return;
+    saidBye = true;
+    event.preventDefault(); // servise haber ver, en çok 1,5 saniye bekle
+    Promise.race([client.bye(), new Promise((r) => setTimeout(r, 1500))]).catch(() => {}).finally(() => app.quit());
+  });
 }

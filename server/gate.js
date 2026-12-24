@@ -37,6 +37,23 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     return count;
   }
 
+  /** Yönetim paneli için: şu an oyunda olanlar. */
+  function online() {
+    sweep();
+    const list = [];
+    for (const s of sessions.values()) {
+      for (const [serverId, r] of s.active) {
+        if (now() - r.seen <= 90000) list.push({ serverId, code: r.code, nick: r.nick, discord: r.discordName });
+      }
+    }
+    return list;
+  }
+
+  /** Launcher kapanırken haber verir; oyuncu bir sonraki kontrolde düşer. */
+  function end(token, ip) {
+    return Boolean(session(token, ip)) && sessions.delete(String(token));
+  }
+
   /** Bağlanma ekranı için: izin bekliyor mu, oyuna girdi mi? */
   function status(token, ip, serverId) {
     const s = session(token, ip);
@@ -58,7 +75,8 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
   const banOf = (who, ip) => findBan([who.code, who.discordId && `discord:${who.discordId}`, ip].filter(Boolean));
   const banText = (ban) => `Banlandın${ban.reason ? `: ${ban.reason}` : '.'}`;
   const report = (type, server, who, reason) => onEvent({
-    type, server: server.name || server.id, code: who.code, nick: who.nick, discord: who.discordName, reason,
+    type, server: server.name || server.id, serverId: server.id, code: who.code, nick: who.nick,
+    discord: who.discordName, discordId: who.discordId, reason,
   });
 
   function sweep() {
@@ -107,7 +125,7 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     s.active.delete(serverId);
     const who = {
       code: playerCode(secret),
-      nick: String(nick || ''),
+      nick: String(nick || '').slice(0, 32),
       discordId: s.discord?.id || '',
       discordName: s.discord?.name || '',
       role: Boolean(s.discord?.role),
@@ -170,7 +188,7 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     return false;
   }
 
-  return { createSession, heartbeat, play, check, stillAlive, sweep, playing, status, cancel, identity, setIdentity };
+  return { createSession, heartbeat, play, check, stillAlive, sweep, playing, status, cancel, identity, setIdentity, online, end };
 }
 
 module.exports = { createGate, normalizeIp, normalizeSteam, GAMES };

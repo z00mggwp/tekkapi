@@ -10,6 +10,7 @@ const { playerCode, command, loader: whitelist } = require('../whitelist');
 const bans = require('../bans');
 const { createLog } = require('../webhook');
 const { createDiscord } = require('../discord');
+const { createAdmin } = require('../admin');
 const { validate, publicConfig, loader, init } = require('../config');
 
 const example = require('../config.example.json');
@@ -257,4 +258,48 @@ test('Discord ile giriş: rol whitelist sayılır, state tek kullanımlık, baş
   roles = [];
   gate.identity(token, '127.0.0.1').checked = 0;
   assert.equal((await play()).status, 403, 'rol alınınca giremez');
+});
+
+test('yönetim paneli: anahtar, başvuru onayı, ban ve kapanan launcher', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-'));
+  const files = Object.fromEntries(['whitelist', 'bans', 'requests'].map((n) => [n, path.join(dir, `${n}.json`)]));
+  const adminKey = 'y'.repeat(32);
+  let current = validate({ ...example, serverKey: 'k'.repeat(32), adminKey });
+  const getConfig = () => current;
+  const admin = createAdmin({ getConfig, files });
+  const gate = createGate({ getConfig, isListed: whitelist(files.whitelist), findBan: bans.loader(files.bans), onEvent: admin.record });
+  const server = createServer(getConfig, gate, createDiscord({ getConfig }), admin);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (url, body) => fetch(base + url, { method: 'POST', body: new URLSearchParams(body) });
+  const manage = (name, body, key = adminKey) => fetch(`${base}/admin/api/${name}`, {
+    method: body ? 'POST' : 'GET', headers: { Authorization: `Bearer ${key}` }, body: body && new URLSearchParams(body),
+  });
+
+  const secret = 'c'.repeat(64);
+  const { token } = await (await post('/v1/session', {})).json();
+  const play = () => post('/v1/play', { token, serverId: 'fivem-ana', secret, nick: 'Ali' });
+  assert.equal((await play()).status, 403);
+
+  const state = await (await manage('state')).json();
+  assert.deepEqual(state.requests.map((r) => [r.nick, r.code]), [['Ali', playerCode(secret)]]);
+  assert.equal((await manage('whitelist/add', { code: 'bozuk' })).status, 400);
+  assert.equal((await manage('whitelist/add', { code: playerCode(secret), name: 'Ali' })).status, 200);
+  assert.equal((await (await manage('state')).json()).requests.length, 0);
+  assert.equal((await play()).status, 200);
+  gate.check('fivem-ana', { ip: '127.0.0.1' });
+  assert.equal((await (await manage('state')).json()).online[0].nick, 'Ali');
+
+  assert.equal((await post('/v1/bye', { token })).status, 200);
+  assert.equal(gate.stillAlive('fivem-ana', { ip: '127.0.0.1' }), false);
+
+  const page = await fetch(`${base}/admin`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /default-src 'self'/);
+  assert.equal((await fetch(`${base}/admin/..%2fconfig.js`)).status, 401);
+  for (let i = 0; i < 9; i++) assert.equal((await manage('state', null, 'yanlis')).status, 401);
+  assert.equal((await manage('state')).status, 429, 'deneme sınırı');
+  current = { ...current, adminKey: '' };
+  assert.equal((await fetch(`${base}/admin`)).status, 404, 'anahtar yoksa panel kapalı');
 });

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TekKapı Yönetim</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <h1>TekKapı <em>Yönetim</em></h1>
+  <form id="login">
+    <label>Yönetici anahtarı <input id="key" type="password" autocomplete="current-password" required></label>
+    <button>Giriş</button>
+  </form>
+  <p id="message" role="status"></p>
+  <main hidden>
+    <section><h2>Sunucular</h2><ul id="servers"></ul></section>
+    <section><h2>Whitelist başvuruları</h2><ul id="requests"></ul></section>
+    <section><h2>Oyunda olanlar</h2><ul id="online"></ul></section>
+    <section><h2>Whitelist</h2>
+      <form id="add-wl"><input id="wl-code" placeholder="Oyuncu kodu veya discord:ID" required><input id="wl-name" placeholder="İsim"><button>Ekle</button></form>
+      <ul id="whitelist"></ul>
+    </section>
+    <section><h2>Banlar</h2>
+      <form id="add-ban"><input id="ban-subject" placeholder="Kod, discord:ID veya IP" required><input id="ban-reason" placeholder="Sebep"><input id="ban-days" type="number" min="0" step="1" placeholder="Gün (boş: süresiz)"><button>Banla</button></form>
+      <ul id="bans"></ul>
+    </section>
+  </main>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

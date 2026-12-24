@@ -1,7 +1,7 @@
 {
   "name": "tekkapi-launcher",
   "productName": "TekKapı",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Roleplay sunucuları için özelleştirilebilir launcher",
   "author": "Engin",
   "license": "AGPL-3.0-or-later",

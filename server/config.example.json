@@ -3,6 +3,7 @@
   "port": 8787,
   "trustProxy": false,
   "serverKey": "DEGISTIR",
+  "adminKey": "",
   "sessionTimeoutSec": 60,
   "joinWindowSec": 300,
   "maxSessionsPerIp": 8,

@@ -21,6 +21,9 @@ function validate(c) {
     if (s.status && !['soon', 'maintenance'].includes(s.status)) throw new Error(`status "soon" veya "maintenance" olabilir: ${s.id}`);
     if (!ADDRESS.test(s.address || '')) throw new Error(`Geçersiz adres (ip:port olmalı): ${s.address}`);
   }
+  if (c.adminKey && (typeof c.adminKey !== 'string' || c.adminKey.length < 24)) {
+    throw new Error('adminKey en az 24 karakter olmalı (veya boş bırak).');
+  }
   if (c.discordWebhook && !/^https:\/\//.test(c.discordWebhook)) throw new Error('discordWebhook https adresi olmalı.');
   return c;
 }
@@ -67,6 +70,7 @@ function init(file, [game = 'fivem', address, name] = []) {
   example.servers = [{ ...server, id: 'sunucu', address: address || server.address, name: name || server.name }];
   if (name) example.brand.name = name;
   example.serverKey = crypto.randomBytes(24).toString('hex');
+  example.adminKey = crypto.randomBytes(24).toString('hex');
   validate(example);
   fs.writeFileSync(file, JSON.stringify(example, null, 2) + '\n', { mode: 0o600 });
   return true;

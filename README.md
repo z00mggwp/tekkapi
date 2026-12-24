@@ -13,7 +13,7 @@ Roleplay sunucuları için özelleştirilebilir launcher. Oyuncular sunucuya yal
 1. Launcher açılınca giriş servisinde kısa ömürlü bir oturum açar ve açık kaldığı sürece nabız gönderir.
 2. Oyuncu **OYNA**'ya basınca servis, o sunucu için tek kullanımlık bir giriş izni yazar (varsayılan 5 dakika).
 3. Oyun sunucusundaki eklenti bağlanan oyuncuyu servise sorar. İzin yoksa oyuncu atılır.
-4. Oyundayken launcher kapatılırsa oyuncu yaklaşık 1-2 dakika içinde atılır.
+4. Oyundayken launcher kapatılırsa oyuncu en geç 1 dakikada atılır (bilgisayar/internet giderse 2-3 dakika).
 
 Kontrol **sunucu tarafındadır**: IP'yi elle yazarak bağlanan oyuncu reddedilir.
 
@@ -76,6 +76,17 @@ Bağlanma ekranını oyuncu **Gizle** düğmesiyle kapatabilir veya ayarlardan t
 
 Oyuncu sayısı, launcher ile girip eklentinin hâlâ gördüğü oyunculardır.
 
+## Yönetim paneli
+
+`https://servis-adresin/admin` adresini aç, `config.json` içindeki `adminKey` ile gir (`npm run init` üretir).
+
+- **Başvurular:** whitelist'te olmayan biri bağlanmayı denerse adı ve koduyla burada çıkar; **Onayla** yeterli.
+- **Oyunda olanlar**, whitelist ve ban listesi; ekleme, çıkarma.
+
+`adminKey` boşsa panel kapalıdır. Anahtar düz HTTP üzerinden gitmesin: internetten erişeceksen HTTPS kullan.
+
+![Yönetim paneli](docs/yonetim.png)
+
 ## Whitelist
 
 `config.json` içinde bir sunucuda `"whitelist": true` ise yalnızca listedeki oyuncular girebilir
@@ -128,8 +139,9 @@ Servis adresinin yalnızca IPv4 (A) kaydı olsun: giriş, launcher ile aynı IP'
 - Giriş servisi kapalıysa sunucular yeni oyuncu almaz.
 - **FiveM / RedM:** Cfx.re'nin üçüncü taraf launcher zorunluluğu hakkında yayımlanmış net bir onayı yok.
   Kullanmadan önce güncel platform lisans sözleşmesini kontrol et; sorumluluk sunucu sahibindedir.
-- Henüz gerçek oyun sunucularında denenmedi. Servis ve launcher testli, Lua eklentileri sahte oyun
-  API'leriyle testli, SA-MP betiği derleniyor.
+- **SA-MP / open.mp** eklentisi gerçek bir open.mp sunucusunda uçtan uca test ediliyor
+  (`test/openmp/run.js`, sunucu tarafı NPC ile; gerçek oyun istemcisiyle denenmedi). FiveM, RedM,
+  Garry's Mod ve MTA eklentileri henüz gerçek sunucuda denenmedi, sahte oyun API'leriyle testli.
 
 ## Lisans
 

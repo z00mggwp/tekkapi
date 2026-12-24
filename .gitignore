@@ -4,3 +4,5 @@ server/config.json
 *.log
 server/whitelist.json
 server/bans.json
+server/requests.json
+*.tmp

@@ -18,6 +18,17 @@ jobs:
         working-directory: launcher
       - run: sudo apt-get update && sudo apt-get install -y lua5.4
       - run: lua5.4 plugins/test/run.lua
+  openmp:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo dpkg --add-architecture i386 && sudo apt-get update && sudo apt-get install -y libc6:i386 libstdc++6:i386 libatomic1:i386
+      - run: node test/openmp/run.js
+        timeout-minutes: 5
   windows:
     needs: test
     runs-on: windows-latest

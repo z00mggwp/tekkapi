@@ -94,7 +94,9 @@ function paint() {
   $('player').textContent = state.settings.nick || '';
   $('status').textContent = !state.online ? 'Giriş servisine ulaşılamıyor' : CLOSED[server?.status] || 'Çevrimiçi';
   $('status').className = state.online && !server?.status ? 'online' : '';
-  $('nick-row').hidden = server?.game !== 'samp';
+  // Whitelist'te yetkili başvuranı tanıyabilsin diye her oyunda ad sorulur.
+  $('nick-row').hidden = !(server?.game === 'samp' || server?.whitelist);
+  $('nick-label').textContent = server?.game === 'samp' ? 'Nick' : 'Adın';
   $('code-row').hidden = !server?.whitelist;
   $('code').textContent = state.code;
   $('discord').hidden = !(config.discordLogin && server?.whitelist);
@@ -240,7 +242,7 @@ $('play').onclick = async () => {
   const server = current();
   $('play').disabled = true;
   $('message').textContent = '';
-  const result = await api.play({ serverId: server.id, nick: server.game === 'samp' ? $('nick').value.trim() : '' });
+  const result = await api.play({ serverId: server.id, nick: $('nick').value.trim() });
   await update(true);
   if (result.ok) startConnecting(server);
   else showError(result.error);

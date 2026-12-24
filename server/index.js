@@ -9,6 +9,7 @@ const whitelist = require('./whitelist');
 const bans = require('./bans');
 const { createLog } = require('./webhook');
 const { createDiscord } = require('./discord');
+const { createAdmin } = require('./admin');
 
 const MAX_BODY = 4096;
 
@@ -41,7 +42,7 @@ function sameKey(a, b) {
 
 const page = (text) => `<!doctype html><meta charset="utf-8"><title>TekKapı</title><body style="font-family:sans-serif;background:#110808;color:#eee;text-align:center;padding-top:20vh"><h2>${text}</h2>`;
 
-function createServer(getConfig, gate = createGate({ getConfig }), discord = createDiscord({ getConfig })) {
+function createServer(getConfig, gate = createGate({ getConfig }), discord = createDiscord({ getConfig }), admin = null) {
   return http.createServer(async (req, res) => {
     const send = (status, body) => {
       const text = typeof body === 'string';
@@ -56,6 +57,7 @@ function createServer(getConfig, gate = createGate({ getConfig }), discord = cre
       const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
       const ip = normalizeIp((config.trustProxy && forwarded) || req.socket.remoteAddress);
       const route = `${req.method} ${req.url.split('?')[0]}`;
+      if (admin && await admin.handle(req, res, { ip, gate, readBody })) return;
 
       if (route === 'GET /v1/config') {
         const data = publicConfig(config);
@@ -87,6 +89,9 @@ function createServer(getConfig, gate = createGate({ getConfig }), discord = cre
       if (route === 'POST /v1/session') {
         const token = gate.createSession(ip);
         return token ? send(200, { token }) : send(429, { error: 'Bu IP için çok fazla oturum.' });
+      }
+      if (route === 'POST /v1/bye') {
+        return gate.end(body.token, ip) ? send(200, { ok: true }) : send(401, { error: 'session' });
       }
       if (route === 'POST /v1/heartbeat') {
         if (!gate.heartbeat(body.token, ip)) return send(401, { error: 'session' });
@@ -145,10 +150,22 @@ if (require.main === module) {
     const list = path.resolve(process.env.TEKKAPI_WHITELIST || path.join(path.dirname(file), 'whitelist.json'));
     const banList = path.resolve(process.env.TEKKAPI_BANS || path.join(path.dirname(file), 'bans.json'));
     const webhook = createLog({ getConfig });
-    const gate = createGate({
-      getConfig, isListed: whitelist.loader(list), findBan: bans.loader(banList), onEvent: webhook.event,
+    const admin = createAdmin({
+      getConfig,
+      files: { whitelist: list, bans: banList, requests: path.join(path.dirname(file), 'requests.json') },
     });
-    createServer(getConfig, gate).listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
+    const gate = createGate({
+      getConfig, isListed: whitelist.loader(list), findBan: bans.loader(banList),
+      onEvent: (event) => {
+        webhook.event(event);
+        try {
+          admin.record(event);
+        } catch (err) {
+          console.error('Başvuru kaydedilemedi:', err.message);
+        }
+      },
+    });
+    createServer(getConfig, gate, createDiscord({ getConfig }), admin).listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
   }
 }
 
