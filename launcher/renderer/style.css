@@ -81,7 +81,7 @@ dd { text-align: right; overflow: hidden; white-space: nowrap; text-overflow: el
 #staff small { display: block; color: var(--dim); }
 #links { display: flex; flex-wrap: wrap; gap: 8px; }
 #links button { flex: 1; }
-#signature { align-self: flex-end; width: 74px; opacity: .75; position: relative; z-index: 30; margin-bottom: -4px; }
+#signature { align-self: flex-end; width: 54px; opacity: .75; position: relative; z-index: 30; margin-bottom: -4px; }
 #signature svg { display: block; width: 100%; }
 
 .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(5, 2, 2, .78); }

@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 0.4.1
+- Köşedeki imza "kerB" oldu ve küçüldü.
+
 ## 0.4.0
 - Tek sunucuda liste yerine tek kart; `npm run init` artık tek sunuculu ayar yazar.
 - Bağlanma ekranı "Gizle" ile kapatılabilir veya ayarlardan tamamen kapatılır.
