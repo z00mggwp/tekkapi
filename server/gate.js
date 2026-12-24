@@ -26,6 +26,32 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
   const alive = (s) => now() - s.seen <= timeouts().session;
   const findServer = (id) => getConfig().servers.find((s) => s.id === id);
 
+  /** Launcher ile oyunda olan (son 90 sn içinde eklentinin sorduğu) oyuncu sayısı. */
+  function playing(serverId) {
+    sweep();
+    let count = 0;
+    for (const s of sessions.values()) {
+      const record = s.active.get(serverId);
+      if (record && now() - record.seen <= 90000) count++;
+    }
+    return count;
+  }
+
+  /** Bağlanma ekranı için: izin bekliyor mu, oyuna girdi mi? */
+  function status(token, ip, serverId) {
+    const s = session(token, ip);
+    if (!s) return null;
+    s.seen = now();
+    if (s.grants.has(serverId)) return 'waiting';
+    return s.active.has(serverId) ? 'joined' : 'none';
+  }
+
+  function cancel(token, ip, serverId) {
+    const s = session(token, ip);
+    s?.grants.delete(serverId);
+    return Boolean(s);
+  }
+
   /** Whitelist kapalı sunucuda herkes geçer. */
   const permitted = (server, code) => !server.whitelist || isListed(code, server.id);
 
@@ -62,6 +88,8 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
     const server = findServer(serverId);
     if (!s || !server) return { ok: false, reason: 'session' };
     s.seen = now();
+    if (server.status) return { ok: false, reason: 'closed' };
+    s.active.delete(serverId);
     const code = playerCode(secret);
     if (!permitted(server, code)) {
       s.grants.delete(serverId);
@@ -93,7 +121,7 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
       if (s.ip !== ip || !grant || grant.expires < now() || !matches(server, grant, player)) continue;
       s.grants.delete(serverId);
       if (!permitted(server, grant.code)) continue;
-      s.active.set(serverId, grant);
+      s.active.set(serverId, { ...grant, seen: now() });
       return { allow: true };
     }
     return { allow: false, reason: 'Bu sunucuya yalnızca launcher üzerinden girilebilir.' };
@@ -107,12 +135,15 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
     const ip = normalizeIp(player.ip);
     for (const s of sessions.values()) {
       const record = s.active.get(serverId);
-      if (s.ip === ip && record && matches(server, record, player) && permitted(server, record.code)) return true;
+      if (s.ip === ip && record && matches(server, record, player) && permitted(server, record.code)) {
+        record.seen = now();
+        return true;
+      }
     }
     return false;
   }
 
-  return { createSession, heartbeat, play, check, stillAlive, sweep };
+  return { createSession, heartbeat, play, check, stillAlive, sweep, playing, status, cancel };
 }
 
 module.exports = { createGate, normalizeIp, normalizeSteam, GAMES };

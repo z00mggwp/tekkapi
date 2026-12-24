@@ -1,17 +1,25 @@
 // TekKapı · Engin — AGPL-3.0-or-later
 'use strict';
 const $ = (id) => document.getElementById(id);
+const api = window.tekkapi;
 const GAME_NAMES = { fivem: 'FiveM', redm: 'RedM', gmod: "Garry's Mod", mta: 'MTA:SA', samp: 'SA-MP' };
+const CLOSED = { soon: 'YAKINDA', maintenance: 'BAKIMDA' };
 let state = null;
 let selected = '';
 let painted = '';
+let connecting = null;
+let updateDismissed = false;
 
-function el(tag, text, attrs = {}) {
+function el(tag, text = '', attrs = {}) {
   const node = document.createElement(tag);
   node.textContent = text;
   Object.assign(node, attrs);
   return node;
 }
+
+const isUrl = (url) => /^https?:\/\//.test(url || '');
+const current = () => state.config?.servers.find((s) => s.id === selected);
+const duration = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk` : `${Math.floor(s / 60)} dk`);
 
 function drawSignature(sig) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -24,65 +32,106 @@ function drawSignature(sig) {
     for (const [k, v] of Object.entries(attrs)) p.setAttribute(k, v);
     svg.append(p);
   };
-  add(sig.name, { fill: '#ececee' });
-  add(sig.flourish, { fill: 'none', stroke: '#ececee', 'stroke-width': '22', 'stroke-linecap': 'round' });
+  add(sig.name, { fill: '#f0e8e8' });
+  add(sig.flourish, { fill: 'none', stroke: '#f0e8e8', 'stroke-width': '22', 'stroke-linecap': 'round' });
   $('signature').replaceChildren(svg);
 }
 
-function image(node, url) {
-  const ok = /^https?:\/\//.test(url || '');
-  node.hidden = !ok;
-  if (ok && node.getAttribute('src') !== url) node.src = url;
+function source(node, url) {
+  node.hidden = !isUrl(url);
+  if (!node.hidden && node.getAttribute('src') !== url) node.src = url;
+}
+
+function avatar(member) {
+  return isUrl(member.avatar)
+    ? el('img', '', { className: 'avatar', src: member.avatar, alt: '' })
+    : el('span', (member.name || '?')[0].toLocaleUpperCase('tr'), { className: 'avatar' });
+}
+
+function showMember(member) {
+  source($('member-avatar'), member.avatar);
+  $('member-name').textContent = member.name || '';
+  $('member-role').textContent = member.role || '';
+  $('member').hidden = false;
 }
 
 function paint() {
-  const config = state.config || { brand: {}, servers: [], news: [], links: [] };
+  const config = { brand: {}, servers: [], news: [], links: [], staff: [], ...state.config };
   const brand = config.brand;
-  $('name').textContent = brand.name || state.brandName;
-  document.title = $('name').textContent;
+  const name = brand.name || state.brandName;
+  $('name').textContent = name;
+  $('subtitle').textContent = brand.subtitle || '';
+  document.title = name;
   $('tagline').textContent = brand.tagline || '';
+  $('initial').textContent = $('connect-initial').textContent = name[0].toLocaleUpperCase('tr');
   if (/^#[0-9a-f]{6}$/i.test(brand.accent || '')) document.documentElement.style.setProperty('--accent', brand.accent);
-  image($('logo'), brand.logo);
-  image($('background'), brand.background);
-  $('status').textContent = state.online ? 'Bağlı' : 'Giriş servisine ulaşılamıyor';
-  $('status').className = state.online ? 'online' : '';
+  source($('logo'), brand.logo);
+  $('initial').hidden = !$('logo').hidden;
+  source($('background'), brand.background);
 
-  // Tek sunuculu kurulumda liste gereksiz.
-  $('servers').classList.toggle('single', config.servers.length < 2);
   if (!config.servers.some((s) => s.id === selected)) selected = config.servers[0]?.id || '';
+  const server = current();
   $('servers').replaceChildren(...config.servers.map((s) => {
-    const button = el('button', s.name, { className: s.id === selected ? 'active' : '' });
-    button.prepend(el('small', GAME_NAMES[s.game] || s.game, { lang: 'en' }));
+    const button = el('button', '', { className: `${s.id === selected ? 'active' : ''} ${s.status ? 'closed' : ''}` });
+    const count = CLOSED[s.status] || `${s.players}${s.maxPlayers ? ` / ${s.maxPlayers}` : ''} oyuncu`;
+    button.append(el('b', s.name), el('small', GAME_NAMES[s.game] || s.game, { lang: 'en' }), el('small', ` · ${count}`));
     button.onclick = () => { selected = s.id; $('message').textContent = ''; paint(); };
     return button;
   }));
 
-  const server = config.servers.find((s) => s.id === selected);
-  $('game').textContent = server ? GAME_NAMES[server.game] : '';
-  $('server-name').textContent = server?.name || '';
-  $('description').textContent = server?.description || '';
+  const count = server ? `${server.players}${server.maxPlayers ? ` / ${server.maxPlayers}` : ''}` : '-';
+  $('players').textContent = `${count} Oyuncu`;
+  $('player').textContent = state.settings.nick || '';
+  $('status').textContent = !state.online ? 'Giriş servisine ulaşılamıyor' : CLOSED[server?.status] || 'Çevrimiçi';
+  $('status').className = state.online && !server?.status ? 'online' : '';
   $('nick-row').hidden = server?.game !== 'samp';
   $('code-row').hidden = !server?.whitelist;
   $('code').textContent = state.code;
-  const exe = server && state.needsExe[server.game];
-  $('pick').hidden = !exe;
-  if (exe) $('pick').textContent = state.settings.exe?.[server.game] ? `${exe} seçildi (değiştir)` : `${exe} seç`;
-  $('play').disabled = !(server && state.online);
+  $('play').disabled = !(server && state.online && !server.status);
 
   $('news').replaceChildren(...config.news.map((n) => {
-    const article = el('article', '');
-    article.append(el('h3', n.title || ''), el('small', n.date || ''), el('p', n.text || ''));
+    const article = el('article');
+    const title = el('h3', n.title || '');
+    if (n.new) title.append(el('span', 'YENİ', { className: 'new' }));
+    article.append(title, el('small', n.date || ''), el('p', n.text || ''));
     return article;
   }));
-  $('links').replaceChildren(...config.links.map((l) => {
-    const button = el('button', l.label || l.url, { className: 'ghost' });
-    button.onclick = () => window.tekkapi.openLink(l.url);
+  const stats = [
+    ['Oyuncu', count], ['Sunucu', server?.name || '-'], ['Harita', server?.map || '-'], ['Adres', server?.address || '-'],
+    ['Durum', CLOSED[server?.status] || (state.online ? 'Açık' : 'Kapalı')], ['Toplam bağlantı', state.settings.connections],
+    ['Oyun', GAME_NAMES[server?.game] || '-'], ['Oyun süren', duration(state.settings.playSeconds)],
+  ];
+  $('stats').replaceChildren(...stats.flatMap(([k, v]) => [el('dt', k), el('dd', String(v), { title: String(v) })]));
+  $('staff').replaceChildren(...config.staff.map((member) => {
+    const button = el('button');
+    const text = el('span', member.name || '');
+    text.append(el('small', member.role || ''));
+    button.append(avatar(member), text);
+    button.onclick = () => showMember(member);
     return button;
   }));
+  $('links').replaceChildren(...config.links.map((l) => {
+    const button = el('button', l.label || l.url);
+    button.onclick = () => api.openLink(l.url);
+    return button;
+  }));
+
+  $('exes').replaceChildren(...Object.entries(state.needsExe)
+    .filter(([game]) => config.servers.some((s) => s.game === game))
+    .map(([game, exe]) => {
+      const button = el('button', state.settings.exe?.[game] ? `${exe}: ${state.settings.exe[game]}` : `${exe} seç`);
+      button.onclick = async () => { await api.pickExe(game); await update(true); };
+      return button;
+    }));
+  $('version').textContent = `Sürüm ${state.version}`;
+  if (state.update && !updateDismissed) {
+    $('update-text').textContent = `Launcher ${state.update.version} yayımlandı (sende ${state.version}).`;
+    $('update').hidden = false;
+  }
 }
 
 async function update(force) {
-  state = await window.tekkapi.state();
+  state = await api.state();
   const snapshot = JSON.stringify(state);
   if (force || snapshot !== painted) {
     painted = snapshot;
@@ -90,25 +139,111 @@ async function update(force) {
   }
 }
 
+function showError(text) {
+  $('error-text').textContent = text;
+  $('error').hidden = false;
+}
+
+/* Bağlanma ekranı */
+function tipAt(seconds) {
+  const tips = state.config.tips || [];
+  $('tip').hidden = !tips.length;
+  if (!tips.length) return;
+  const tip = tips[Math.floor(seconds / 8) % tips.length];
+  $('tip-title').textContent = tip.title || '';
+  $('tip-text').textContent = tip.text || '';
+}
+
+function setStage(done) {
+  const labels = ['Oyun başlatılıyor...', 'İçerik yükleniyor...', 'Sunucuya giriş bekleniyor...', 'İyi oyunlar!'];
+  $('stage').textContent = labels[done === 3 ? 3 : done];
+  $('fill').style.width = `${[10, 40, 70, 100][done]}%`;
+  [...$('stages').children].forEach((li, i) => li.classList.toggle('done', i < done));
+}
+
+function stopConnecting() {
+  clearInterval(connecting?.timer);
+  connecting = null;
+  $('video').pause();
+  $('music').pause();
+  $('connect').hidden = $('confirm').hidden = true;
+}
+
+function startConnecting(server) {
+  const brand = state.config.brand;
+  source($('video'), brand.video);
+  if (!$('video').hidden) $('video').play().catch(() => {});
+  $('mute').hidden = !isUrl(brand.music);
+  if (isUrl(brand.music)) {
+    $('music').src = brand.music;
+    $('music').volume = 0.4;
+    $('music').play().catch(() => {});
+  }
+  $('connect-server').textContent = `${server.name} · ${server.address}`;
+  $('cancel').textContent = 'İptal';
+  $('connect').hidden = false;
+  setStage(0);
+  tipAt(0);
+  connecting = { serverId: server.id, seconds: 0, running: false, joined: false };
+  connecting.timer = setInterval(async () => {
+    const mine = connecting;
+    mine.seconds++;
+    $('elapsed').textContent = `Geçen süre ${String(Math.floor(mine.seconds / 60)).padStart(2, '0')}:${String(mine.seconds % 60).padStart(2, '0')}`;
+    tipAt(mine.seconds);
+    if (mine.joined || mine.seconds % 3) return;
+    const result = await api.progress(mine.serverId);
+    if (connecting !== mine) return;
+    mine.running ||= result.running;
+    mine.joined = result.state === 'joined';
+    setStage(mine.joined ? 3 : mine.running ? 2 : 0);
+    if (mine.joined) $('cancel').textContent = 'Ekranı kapat';
+  }, 1000);
+}
+
 $('play').onclick = async () => {
-  const server = state.config.servers.find((s) => s.id === selected);
+  const server = current();
   $('play').disabled = true;
-  $('message').textContent = 'Oyun başlatılıyor...';
-  const result = await window.tekkapi.play({ serverId: selected, nick: server.game === 'samp' ? $('nick').value.trim() : '' });
-  $('message').textContent = result.ok ? 'İyi oyunlar! Oyundayken launcher açık kalmalı.' : result.error;
+  $('message').textContent = '';
+  const result = await api.play({ serverId: server.id, nick: server.game === 'samp' ? $('nick').value.trim() : '' });
   await update(true);
+  if (result.ok) startConnecting(server);
+  else showError(result.error);
+};
+$('cancel').onclick = () => {
+  if (connecting.joined) stopConnecting();
+  else $('confirm').hidden = false;
+};
+$('confirm-yes').onclick = async () => {
+  const { serverId } = connecting;
+  stopConnecting();
+  await api.cancel({ serverId, kill: true });
+};
+$('confirm-no').onclick = () => { $('confirm').hidden = true; };
+$('mute').onclick = () => {
+  $('music').muted = !$('music').muted;
+  $('mute').textContent = $('music').muted ? 'Sesi aç' : 'Sesi kapat';
 };
 $('copy').onclick = async () => {
-  await window.tekkapi.copyCode();
-  $('message').textContent = 'Kod kopyalandı. Sunucu yetkilisine gönder.';
+  await api.copyCode();
+  $('message').textContent = 'Kod kopyalandı. Yetkiliye gönder.';
 };
-$('pick').onclick = async () => {
-  await window.tekkapi.pickExe(state.config.servers.find((s) => s.id === selected).game);
-  await update(true);
+$('copy-address').onclick = async () => {
+  await api.copyAddress(selected);
+  $('message').textContent = 'Sunucu adresi kopyalandı.';
 };
+$('open-settings').onclick = () => { $('settings').hidden = false; };
+$('close-settings').onclick = () => { $('settings').hidden = true; };
+$('minimize').onclick = () => api.minimize();
+$('close').onclick = () => api.close();
+$('error-retry').onclick = async () => { $('error').hidden = true; await api.retry(); await update(true); };
+$('error-close').onclick = () => { $('error').hidden = true; };
+$('member-close').onclick = () => { $('member').hidden = true; };
+$('update-get').onclick = () => api.openLink(state.update.url);
+$('update-later').onclick = () => { updateDismissed = true; $('update').hidden = true; };
 
 update(true).then(() => {
   drawSignature(state.signature);
   $('nick').value = state.settings.nick || '';
+  if (!state.online) showError('Giriş servisine ulaşılamıyor.');
 });
 setInterval(update, 5000);

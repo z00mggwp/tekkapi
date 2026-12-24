@@ -18,6 +18,7 @@ function validate(c) {
     if (ids.has(s.id)) throw new Error(`Aynı id iki kez: ${s.id}`);
     ids.add(s.id);
     if (!GAMES.includes(s.game)) throw new Error(`Geçersiz oyun "${s.game}". Seçenekler: ${GAMES.join(', ')}`);
+    if (s.status && !['soon', 'maintenance'].includes(s.status)) throw new Error(`status "soon" veya "maintenance" olabilir: ${s.id}`);
     if (!ADDRESS.test(s.address || '')) throw new Error(`Geçersiz adres (ip:port olmalı): ${s.address}`);
   }
   return c;
@@ -27,8 +28,11 @@ function validate(c) {
 function publicConfig(c) {
   return {
     brand: c.brand || {},
-    servers: c.servers.map(({ id, game, name, address, description, whitelist }) =>
-      ({ id, game, name, address, description, whitelist: Boolean(whitelist) })),
+    servers: c.servers.map(({ id, game, name, address, description, whitelist, status, map, maxPlayers }) =>
+      ({ id, game, name, address, description, whitelist: Boolean(whitelist), status: status || '', map: map || '', maxPlayers: maxPlayers || 0 })),
+    staff: c.staff || [],
+    tips: c.tips || [],
+    launcher: c.launcher || {},
     news: c.news || [],
     links: c.links || [],
   };
@@ -62,6 +66,7 @@ function init(file, [game, address, name] = []) {
     if (!server) throw new Error(`Geçersiz oyun "${game}". Seçenekler: ${GAMES.join(', ')}`);
     example.servers = [{ ...server, id: 'sunucu', address: address || server.address, name: name || server.name }];
     if (name) example.brand.name = name;
+    delete example.servers[0].status;
   }
   example.serverKey = crypto.randomBytes(24).toString('hex');
   validate(example);

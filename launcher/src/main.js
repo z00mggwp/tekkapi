@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createClient } = require('./lib/api');
 const { newSecret, playerCode } = require('./lib/identity');
-const { buildLaunch, steamIdFromReg, safeUrl, NEEDS_EXE } = require('./lib/launch');
+const { buildLaunch, steamIdFromReg, safeUrl, newer, NEEDS_EXE, PROCESSES } = require('./lib/launch');
 const { SIGNATURE, intact } = require('./signature');
 
 const brand = require('../brand.json');
@@ -14,6 +14,8 @@ const client = createClient(process.env.TEKKAPI_API || brand.apiUrl);
 let config = null;
 let online = false;
 let win = null;
+let counted = '';
+let joinedAt = 0;
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 function readSettings() {
@@ -61,7 +63,47 @@ async function steamId() {
   }
 }
 
+const findServer = (id) => config?.servers.find((s) => s.id === id);
+
+/** Bağlanma ekranının aşamaları: oyun süreci açıldı mı, eklenti oyuncuyu içeri aldı mı? */
+async function progress(serverId) {
+  const server = findServer(serverId);
+  if (!server) return { running: false, state: 'none' };
+  let running = false;
+  if (process.platform === 'win32') {
+    try {
+      const list = await run('tasklist', ['/NH', '/FI', `IMAGENAME eq ${PROCESSES[server.game]}`]);
+      running = /\.exe/i.test(list);
+    } catch { /* tasklist yoksa aşama atlanır */ }
+  }
+  const { state } = await client.status(serverId).catch(() => ({ state: 'waiting' }));
+  if (state === 'joined' && counted !== serverId) {
+    counted = serverId;
+    saveSettings({ connections: (readSettings().connections || 0) + 1 });
+    joinedAt = Date.now();
+  }
+  return { running, state };
+}
+
+/** Giriş iznini geri alır; oyuncu onayladıysa oyunu da kapatır. */
+async function cancel({ serverId, kill }) {
+  const server = findServer(serverId);
+  await client.cancel(serverId).catch(() => {});
+  if (kill && server && process.platform === 'win32') {
+    await run('taskkill', ['/F', '/IM', PROCESSES[server.game]]).catch(() => {});
+  }
+}
+
+/** Oyunda geçirilen süreyi launcher açık olduğu sürece sayar. */
+function addPlayTime() {
+  if (!joinedAt) return;
+  saveSettings({ playSeconds: (readSettings().playSeconds || 0) + Math.round((Date.now() - joinedAt) / 1000) });
+  joinedAt = 0;
+}
+
 async function play({ serverId, nick }) {
+  addPlayTime();
+  counted = '';
   const server = config?.servers.find((s) => s.id === serverId);
   if (!server) throw new Error('Sunucu bulunamadı.');
   const settings = readSettings();
@@ -75,7 +117,7 @@ async function play({ serverId, nick }) {
     await run('reg', ['add', 'HKCU\\Software\\SAMP', '/v', 'PlayerName', '/t', 'REG_SZ', '/d', plan.sampNick, '/f']);
   }
   if (plan.url) return shell.openExternal(plan.url);
-  await new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const child = spawn(plan.file, plan.args, { cwd: path.dirname(plan.file), detached: true, stdio: 'ignore' });
     child.once('error', () => reject(new Error('Oyun başlatılamadı (yönetici izni gerekebilir).')));
     child.once('spawn', () => { child.unref(); resolve(); });
@@ -85,9 +127,20 @@ async function play({ serverId, nick }) {
 function registerIpc() {
   ipcMain.handle('state', () => {
     const code = playerCode(secret());
-    const { exe, nick } = readSettings(); // gizli anahtar arayüze gönderilmez
-    return { online, config, brandName: brand.name, settings: { exe, nick }, code, signature: SIGNATURE, needsExe: NEEDS_EXE };
+    const { exe, nick, connections = 0, playSeconds = 0 } = readSettings(); // gizli anahtar arayüze gönderilmez
+    const latest = config?.launcher?.version;
+    return {
+      online, config, brandName: brand.name, settings: { exe, nick, connections, playSeconds }, code,
+      signature: SIGNATURE, needsExe: NEEDS_EXE, version: app.getVersion(),
+      update: newer(latest, app.getVersion()) && safeUrl(config.launcher.url) ? { version: latest, url: config.launcher.url } : null,
+    };
   });
+  ipcMain.handle('progress', (_, serverId) => progress(serverId));
+  ipcMain.handle('cancel', (_, request) => cancel(request));
+  ipcMain.handle('copy-address', (_, serverId) => clipboard.writeText(findServer(serverId)?.address || ''));
+  ipcMain.handle('retry', () => refresh());
+  ipcMain.handle('minimize', () => win.minimize());
+  ipcMain.handle('close', () => win.close());
   ipcMain.handle('copy-code', () => clipboard.writeText(playerCode(secret())));
   ipcMain.handle('play', async (_, request) => {
     try {
@@ -112,8 +165,8 @@ function registerIpc() {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1060, height: 660, minWidth: 860, minHeight: 560,
-    backgroundColor: '#101114', autoHideMenuBar: true, title: brand.name,
+    width: 1080, height: 640, minWidth: 1000, minHeight: 600,
+    frame: false, backgroundColor: '#0e0707', title: brand.name,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true },
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -136,4 +189,5 @@ if (!app.requestSingleInstanceLock()) {
     setInterval(refresh, 15000);
   });
   app.on('window-all-closed', () => app.quit());
+  app.on('will-quit', addPlayTime);
 }

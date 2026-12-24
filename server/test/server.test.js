@@ -144,3 +144,26 @@ test('init tek sunuculu kurulum yazar', () => {
   assert.equal(c.brand.name, 'Los Santos RP');
   assert.throws(() => init(file + '2', ['csgo']), /Geçersiz oyun/);
 });
+
+test('oyuncu sayısı, bağlanma durumu, iptal ve kapalı sunucu', () => {
+  let time = 1000;
+  let current = config();
+  const gate = createGate({ getConfig: () => current, now: () => time });
+  const token = gate.createSession(IP);
+  const press = () => gate.play(token, IP, { serverId: 'fivem-ana' });
+  press();
+  assert.equal(gate.status(token, IP, 'fivem-ana'), 'waiting');
+  gate.cancel(token, IP, 'fivem-ana');
+  assert.equal(gate.check('fivem-ana', { ip: IP }).allow, false);
+  press();
+  gate.check('fivem-ana', { ip: IP });
+  assert.equal(gate.status(token, IP, 'fivem-ana'), 'joined');
+  assert.equal(gate.playing('fivem-ana'), 1);
+  time += 50000;
+  gate.heartbeat(token, IP);
+  time += 50000;
+  gate.heartbeat(token, IP);
+  assert.equal(gate.playing('fivem-ana'), 0, 'eklenti sormayı bıraktıysa sayılmaz');
+  current = validate({ ...current, servers: current.servers.map((s) => ({ ...s, status: 'maintenance' })) });
+  assert.equal(press().reason, 'closed');
+});

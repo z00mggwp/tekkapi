@@ -52,7 +52,11 @@ function createServer(getConfig, gate = createGate({ getConfig })) {
       const ip = normalizeIp((config.trustProxy && forwarded) || req.socket.remoteAddress);
       const route = `${req.method} ${req.url.split('?')[0]}`;
 
-      if (route === 'GET /v1/config') return send(200, publicConfig(config));
+      if (route === 'GET /v1/config') {
+        const data = publicConfig(config);
+        data.servers.forEach((s) => { s.players = gate.playing(s.id); });
+        return send(200, data);
+      }
       if (req.method !== 'POST') return send(404, { error: 'not found' });
       const body = await readBody(req);
 
@@ -70,7 +74,15 @@ function createServer(getConfig, gate = createGate({ getConfig })) {
         if (result.reason === 'whitelist') {
           return send(403, { error: `Whitelist'te değilsin. Yetkiliye oyuncu kodunu gönder: ${result.code || 'kod yok'}` });
         }
+        if (result.reason === 'closed') return send(403, { error: 'Bu sunucu şu an kapalı.' });
         return send(401, { error: 'session' });
+      }
+      if (route === 'POST /v1/status') {
+        const state = gate.status(body.token, ip, body.serverId);
+        return state ? send(200, { state }) : send(401, { error: 'session' });
+      }
+      if (route === 'POST /v1/cancel') {
+        return gate.cancel(body.token, ip, body.serverId) ? send(200, { ok: true }) : send(401, { error: 'session' });
       }
 
       // Oyun sunucusu uçları (düz metin cevap: Pawn ve Lua kolay okusun)

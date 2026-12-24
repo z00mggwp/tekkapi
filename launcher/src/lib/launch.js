@@ -39,4 +39,18 @@ const safeUrl = (value) => {
   }
 };
 
-module.exports = { buildLaunch, steamIdFromReg, safeUrl, NEEDS_EXE };
+/** Oyunun Windows süreç adı deseni (tasklist / taskkill). */
+const PROCESSES = { fivem: 'FiveM*', redm: 'RedM*', gmod: 'gmod.exe', mta: 'gta_sa.exe', samp: 'gta_sa.exe' };
+
+/** "1.10.0" > "1.9.2" */
+function newer(candidate, current) {
+  if (!/^\d+(\.\d+){0,3}$/.test(String(candidate))) return false;
+  const a = String(candidate).split('.').map(Number);
+  const b = String(current).split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
+
+module.exports = { PROCESSES, newer, buildLaunch, steamIdFromReg, safeUrl, NEEDS_EXE };

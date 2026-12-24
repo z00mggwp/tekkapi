@@ -6,5 +6,11 @@ contextBridge.exposeInMainWorld('tekkapi', {
   play: (request) => ipcRenderer.invoke('play', request),
   pickExe: (game) => ipcRenderer.invoke('pick-exe', game),
   copyCode: () => ipcRenderer.invoke('copy-code'),
+  progress: (serverId) => ipcRenderer.invoke('progress', serverId),
+  cancel: (request) => ipcRenderer.invoke('cancel', request),
+  copyAddress: (serverId) => ipcRenderer.invoke('copy-address', serverId),
+  retry: () => ipcRenderer.invoke('retry'),
+  minimize: () => ipcRenderer.invoke('minimize'),
+  close: () => ipcRenderer.invoke('close'),
   openLink: (url) => ipcRenderer.invoke('open-link', url),
 });

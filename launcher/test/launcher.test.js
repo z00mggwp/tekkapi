@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildLaunch, steamIdFromReg, safeUrl } = require('../src/lib/launch');
+const { buildLaunch, steamIdFromReg, safeUrl, newer } = require('../src/lib/launch');
 const { createClient } = require('../src/lib/api');
 const { SIGNATURE, intact } = require('../src/signature');
 const { newSecret, playerCode } = require('../src/lib/identity');
@@ -49,4 +49,10 @@ test('oyuncu kodu servisle aynı hesaplanır', () => {
   const secret = newSecret();
   assert.match(playerCode(secret), /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
   assert.equal(playerCode(secret), require('../../server/whitelist').playerCode(secret));
+});
+
+test('sürüm karşılaştırma', () => {
+  assert.ok(newer('1.10.0', '1.9.2'));
+  assert.equal(newer('0.3.0', '0.3.0'), false);
+  assert.equal(newer('', '0.3.0'), false);
 });

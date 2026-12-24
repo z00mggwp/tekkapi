@@ -7,23 +7,122 @@
   "joinWindowSec": 300,
   "maxSessionsPerIp": 8,
   "brand": {
-    "name": "Örnek Roleplay",
+    "name": "Örnek",
+    "subtitle": "ROLEPLAY",
     "tagline": "Hikâyen burada başlıyor",
-    "accent": "#e2a93b",
+    "accent": "#ce2020",
     "logo": "",
-    "background": ""
+    "background": "",
+    "video": "",
+    "music": ""
   },
   "servers": [
-    { "id": "fivem-ana", "game": "fivem", "name": "Ana Şehir", "address": "127.0.0.1:30120", "description": "FiveM roleplay", "whitelist": true },
-    { "id": "redm-bati", "game": "redm", "name": "Vahşi Batı", "address": "127.0.0.1:30121", "description": "RedM roleplay", "whitelist": true },
-    { "id": "gmod-darkrp", "game": "gmod", "name": "DarkRP", "address": "127.0.0.1:27015", "description": "Garry's Mod", "whitelist": true },
-    { "id": "mta-rp", "game": "mta", "name": "MTA Roleplay", "address": "127.0.0.1:22003", "description": "Multi Theft Auto", "whitelist": true },
-    { "id": "samp-rp", "game": "samp", "name": "SA-MP Roleplay", "address": "127.0.0.1:7777", "description": "SA-MP / open.mp", "whitelist": true }
+    {
+      "id": "fivem-ana",
+      "game": "fivem",
+      "name": "Ana Şehir",
+      "address": "127.0.0.1:30120",
+      "description": "FiveM roleplay",
+      "whitelist": true,
+      "map": "Los Santos",
+      "maxPlayers": 64
+    },
+    {
+      "id": "redm-bati",
+      "game": "redm",
+      "name": "Vahşi Batı",
+      "address": "127.0.0.1:30121",
+      "description": "RedM roleplay",
+      "whitelist": true,
+      "map": "New Austin",
+      "maxPlayers": 32
+    },
+    {
+      "id": "gmod-darkrp",
+      "game": "gmod",
+      "name": "DarkRP",
+      "address": "127.0.0.1:27015",
+      "description": "Garry's Mod",
+      "whitelist": true,
+      "map": "rp_downtown",
+      "maxPlayers": 64
+    },
+    {
+      "id": "mta-rp",
+      "game": "mta",
+      "name": "MTA Roleplay",
+      "address": "127.0.0.1:22003",
+      "description": "Multi Theft Auto",
+      "whitelist": true,
+      "map": "San Andreas",
+      "maxPlayers": 128
+    },
+    {
+      "id": "samp-rp",
+      "game": "samp",
+      "name": "SA-MP Roleplay",
+      "address": "127.0.0.1:7777",
+      "description": "SA-MP / open.mp",
+      "whitelist": true,
+      "map": "San Andreas",
+      "maxPlayers": 100
+    }
   ],
   "news": [
-    { "title": "Sunucu açıldı", "date": "2026-12-24", "text": "Haberlerini config.json içinden değiştirebilirsin." }
+    {
+      "title": "Sunucu açıldı",
+      "date": "2026-12-24",
+      "text": "Haberlerini config.json içinden değiştirebilirsin.",
+      "new": true
+    },
+    {
+      "title": "Whitelist aktif",
+      "date": "2026-12-23",
+      "text": "Oyuncu kodunu Discord'dan yetkiliye gönder."
+    }
   ],
   "links": [
-    { "label": "Discord", "url": "https://discord.com" }
-  ]
+    {
+      "label": "Website",
+      "url": "https://example.com"
+    },
+    {
+      "label": "Discord",
+      "url": "https://discord.com"
+    }
+  ],
+  "staff": [
+    {
+      "name": "Kurucu",
+      "role": "Sunucu sahibi",
+      "avatar": ""
+    },
+    {
+      "name": "Yetkili",
+      "role": "Whitelist ekibi",
+      "avatar": ""
+    }
+  ],
+  "tips": [
+    {
+      "title": "FearRP",
+      "text": "Karakterinin canı tehlikedeyse ona göre davran."
+    },
+    {
+      "title": "RDM / VDM",
+      "text": "Sebepsiz öldürmek ve araçla ezmek yasak."
+    },
+    {
+      "title": "MetaGaming",
+      "text": "Oyun dışında öğrendiğin bilgiyi karakterine kullandırma."
+    },
+    {
+      "title": "PowerGaming",
+      "text": "Gerçekte yapılamayacak şeyi zorla yaptırma."
+    }
+  ],
+  "launcher": {
+    "version": "",
+    "url": ""
+  }
 }

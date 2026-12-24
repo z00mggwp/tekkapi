@@ -6,6 +6,7 @@ Roleplay sunucuları için özelleştirilebilir launcher. Oyuncular sunucuya yal
 *A customizable launcher for roleplay servers: players can only join through it. Docs are in Turkish for now.*
 
 ![Launcher](docs/launcher.png)
+![Bağlanma ekranı](docs/baglanma.png)
 
 ## Nasıl çalışır?
 
@@ -57,6 +58,20 @@ npm run dist       # dist/TekKapi-<sürüm>.exe
 ```
 
 RedM ve SA-MP için oyuncu bir kez `RedM.exe` / `samp.exe` dosyasını gösterir.
+
+## Özelleştirme (`config.json`)
+
+| Alan | Ne yapar |
+| --- | --- |
+| `brand` | `name`, `subtitle`, `tagline`, `accent` (tema rengi), `logo`, `background`, bağlanma ekranı `video` ve `music` adresleri |
+| `servers` | 1 veya daha fazla sunucu; `map`, `maxPlayers`, `whitelist`, `status`: `soon` / `maintenance` |
+| `news` | Güncelleme notları; `"new": true` "YENİ" etiketi koyar |
+| `staff` | İdari ekip: `name`, `role`, `avatar` (GIF olabilir) |
+| `tips` | Bağlanırken dönen kural ipuçları |
+| `links` | Destek düğmeleri (website, Discord) |
+| `launcher` | `version` ve `url` doluysa eski launcher'larda "yeni sürüm" penceresi çıkar |
+
+Oyuncu sayısı, launcher ile girip eklentinin hâlâ gördüğü oyunculardır.
 
 ## Whitelist
 
