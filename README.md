@@ -1,9 +1,11 @@
 # TekKapı
 
+**Türkçe** · [English](README.en.md)
+
 Roleplay sunucuları için özelleştirilebilir launcher. Oyuncular sunucuya yalnızca launcher üzerinden girebilir.
 **FiveM · RedM · Garry's Mod · MTA:SA · SA-MP / open.mp**
 
-*A customizable launcher for roleplay servers: players can only join through it. Docs are in Turkish for now.*
+*A customizable launcher for roleplay servers: players can only join through it. [Read in English](README.en.md).*
 
 ![Launcher](docs/launcher.png)
 ![Bağlanma ekranı](docs/baglanma.png)
@@ -74,6 +76,7 @@ RedM ve SA-MP için oyuncu bir kez `RedM.exe` / `samp.exe` dosyasını gösterir
 
 | Alan | Ne yapar |
 | --- | --- |
+| `lang` | `tr` (varsayılan) veya `en`: launcher, panel ve oyuncu mesajlarının dili. `npm run init -- en ...` İngilizce ayar yazar |
 | `brand` | `name`, `subtitle`, `tagline`, `accent` (tema rengi), `logo`, `background`, bağlanma ekranı `video` ve `music` adresleri |
 | `servers` | 1 veya daha fazla sunucu; `map`, `maxPlayers`, `whitelist`, `status`: `soon` / `maintenance` |
 | `news` | Güncelleme notları; `"new": true` "YENİ" etiketi koyar |

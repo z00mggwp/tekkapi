@@ -1,5 +1,6 @@
 // TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
 'use strict';
+const { say } = require('./i18n');
 const WEBHOOK = /^https:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 
 /** Oyuncudan gelen metin (nick) Discord biçimlendirmesini bozmasın. */
@@ -31,8 +32,9 @@ function createLog({ getConfig, send = fetch, delay = 2000, log = console }) {
 
   function event({ type, server, code, nick, discord, reason }) {
     if (!getConfig().discordWebhook || queue.length > 200) return;
-    const icons = { join: '🟢 girdi', denied: '🔴 reddedildi', banned: '⛔ banlı deneme' };
-    const who = [clean(nick), clean(discord), code].filter(Boolean).join(' · ') || 'bilinmeyen';
+    const word = (tr, en) => say(getConfig().lang, tr, en);
+    const icons = { join: word('🟢 girdi', '🟢 joined'), denied: word('🔴 reddedildi', '🔴 refused'), banned: word('⛔ banlı deneme', '⛔ banned attempt') };
+    const who = [clean(nick), clean(discord), code].filter(Boolean).join(' · ') || word('bilinmeyen', 'unknown');
     queue.push(`${icons[type] || type} | ${clean(server)} | ${who}${reason ? ` | ${clean(reason)}` : ''}`);
     timer ||= setTimeout(flush, delay).unref();
   }

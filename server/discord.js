@@ -2,11 +2,14 @@
 'use strict';
 const crypto = require('node:crypto');
 
+const { say } = require('./i18n');
+
 const API = 'https://discord.com/api/v10';
 
 /** Discord ile giriş: kimliği ve sunucu rollerini Discord'dan alır, istemcinin beyanına güvenmez. */
 function createDiscord({ getConfig, send = fetch, now = Date.now }) {
   const pending = new Map();
+  const word = (tr, en) => say(getConfig().lang, tr, en);
   const settings = () => {
     const d = getConfig().discord || {};
     return d.clientId && d.clientSecret && d.guildId && d.redirectUri ? d : null;
@@ -37,7 +40,8 @@ function createDiscord({ getConfig, send = fetch, now = Date.now }) {
     const res = await send(`${API}/users/@me/guilds/${encodeURIComponent(d.guildId)}/member`, {
       headers: { Authorization: `Bearer ${access}` },
     });
-    if (!res.ok) throw new Error(res.status === 404 ? 'Discord sunucusunda değilsin.' : 'Discord bilgisi alınamadı.');
+    if (!res.ok) throw new Error(res.status === 404 ? word('Discord sunucusunda değilsin.', 'Discord: you are not in the server.')
+      : word('Discord bilgisi alınamadı.', 'Discord did not return your details.'));
     const data = await res.json();
     const wanted = d.roleIds || [];
     return {
@@ -59,7 +63,7 @@ function createDiscord({ getConfig, send = fetch, now = Date.now }) {
         client_id: d.clientId, client_secret: d.clientSecret,
       }),
     });
-    if (!res.ok) throw new Error('Discord girişi tamamlanamadı.');
+    if (!res.ok) throw new Error(word('Discord girişi tamamlanamadı.', 'Discord sign-in failed.'));
     return member((await res.json()).access_token);
   }
 

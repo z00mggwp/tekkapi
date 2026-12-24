@@ -7,6 +7,7 @@ const { read, save } = require('./store');
 const whitelist = require('./whitelist');
 const bans = require('./bans');
 const settings = require('./settings');
+const { say } = require('./i18n');
 
 const STATIC = {
   '/admin': ['index.html', 'text/html'],
@@ -49,28 +50,31 @@ function createAdmin({ getConfig, files, configFile, now = Date.now }) {
 
   const dismiss = (code) => save(files.requests, read(files.requests).filter((r) => r.code !== code));
 
+  const lang = () => getConfig().lang;
+  const word = (tr, en) => say(lang(), tr, en);
+
   const actions = {
     'whitelist/add': (b) => {
-      const message = whitelist.command(files.whitelist, ['add', b.code, short(b.name)]);
-      if (message.startsWith('Eklendi')) dismiss(whitelist.normalizeCode(b.code));
+      const message = whitelist.command(files.whitelist, ['add', b.code, short(b.name)], lang());
+      if (message.startsWith(word('Eklendi', 'Added'))) dismiss(whitelist.normalizeCode(b.code));
       return message;
     },
-    'whitelist/remove': (b) => whitelist.command(files.whitelist, ['remove', b.code]),
+    'whitelist/remove': (b) => whitelist.command(files.whitelist, ['remove', b.code], lang()),
     'ban/add': (b) => {
-      const message = bans.command(files.bans, ['add', b.subject, short(b.reason), String(b.days || '')], now());
-      if (message.startsWith('Banlandı')) dismiss(bans.normalizeSubject(b.subject));
+      const message = bans.command(files.bans, ['add', b.subject, short(b.reason), String(b.days || '')], now(), lang());
+      if (message.startsWith(word('Banlandı', 'Banned'))) dismiss(bans.normalizeSubject(b.subject));
       return message;
     },
-    'ban/remove': (b) => bans.command(files.bans, ['remove', b.subject], now()),
+    'ban/remove': (b) => bans.command(files.bans, ['remove', b.subject], now(), lang()),
     'settings/save': (b) => {
       try {
         settings.apply(configFile, b);
-        return 'Kaydedildi.';
+        return word('Kaydedildi.', 'Saved.');
       } catch (err) {
-        return `Kullanım hatası: ${err.message}`;
+        return `${word('Kullanım hatası', 'Usage error')}: ${err.message}`;
       }
     },
-    'requests/dismiss': (b) => { dismiss(String(b.code)); return 'Başvuru silindi.'; },
+    'requests/dismiss': (b) => { dismiss(String(b.code)); return word('Başvuru silindi.', 'Request deleted.'); },
   };
 
   /** İsteği üstlendiyse true döner. */
@@ -94,11 +98,11 @@ function createAdmin({ getConfig, files, configFile, now = Date.now }) {
     }
 
     const tries = (failures.get(ip) || []).filter((t) => now() - t < 60000);
-    if (tries.length >= 10) return send(429, { error: 'Çok fazla hatalı deneme, bir dakika bekle.' });
+    if (tries.length >= 10) return send(429, { error: word('Çok fazla hatalı deneme, bir dakika bekle.', 'Too many failed attempts, wait a minute.') });
     if (!crypto.timingSafeEqual(digest(req.headers.authorization), digest(`Bearer ${key}`))) {
       if (failures.size > 10000) failures.clear();
       failures.set(ip, [...tries, now()]);
-      return send(401, { error: 'Yönetici anahtarı yanlış.' });
+      return send(401, { error: word('Yönetici anahtarı yanlış.', 'Wrong admin key.') });
     }
 
     if (req.method === 'GET' && url === '/admin/api/settings' && configFile) {
@@ -117,7 +121,7 @@ function createAdmin({ getConfig, files, configFile, now = Date.now }) {
     const name = url.slice('/admin/api/'.length);
     if (req.method === 'POST' && Object.hasOwn(actions, name)) {
       const message = actions[name](await readBody(req));
-      return send(message.startsWith('Kullanım') ? 400 : 200, { message });
+      return send(message.startsWith(word('Kullanım', 'Usage')) ? 400 : 200, { message });
     }
     return send(404, { error: 'not found' });
   }

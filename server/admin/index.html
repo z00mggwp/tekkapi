@@ -7,29 +7,29 @@
   <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-  <h1>TekKapı <em>Yönetim</em></h1>
+  <h1>TekKapı <em data-en="Admin">Yönetim</em></h1>
   <form id="login">
-    <label>Yönetici anahtarı <input id="key" type="password" autocomplete="current-password" required></label>
-    <button>Giriş</button>
+    <label><span data-en="Admin key">Yönetici anahtarı</span> <input id="key" type="password" autocomplete="current-password" required></label>
+    <button data-en="Sign in">Giriş</button>
   </form>
   <p id="message" role="status"></p>
   <main hidden>
-    <section><h2>Sunucular</h2><ul id="servers"></ul></section>
-    <section><h2>Whitelist başvuruları</h2><ul id="requests"></ul></section>
-    <section><h2>Oyunda olanlar</h2><ul id="online"></ul></section>
+    <section><h2 data-en="Servers">Sunucular</h2><ul id="servers"></ul></section>
+    <section><h2 data-en="Whitelist requests">Whitelist başvuruları</h2><ul id="requests"></ul></section>
+    <section><h2 data-en="In game now">Oyunda olanlar</h2><ul id="online"></ul></section>
     <section><h2>Whitelist</h2>
-      <form id="add-wl"><input id="wl-code" placeholder="Oyuncu kodu veya discord:ID" required><input id="wl-name" placeholder="İsim"><button>Ekle</button></form>
+      <form id="add-wl"><input id="wl-code" placeholder="Oyuncu kodu veya discord:ID" data-en-placeholder="Player code or discord:ID" required><input id="wl-name" placeholder="İsim" data-en-placeholder="Name"><button data-en="Add">Ekle</button></form>
       <ul id="whitelist"></ul>
     </section>
-    <section><h2>Banlar</h2>
-      <form id="add-ban"><input id="ban-subject" placeholder="Kod, discord:ID veya IP" required><input id="ban-reason" placeholder="Sebep"><input id="ban-days" type="number" min="0" step="1" placeholder="Gün (boş: süresiz)"><button>Banla</button></form>
+    <section><h2 data-en="Bans">Banlar</h2>
+      <form id="add-ban"><input id="ban-subject" placeholder="Kod, discord:ID veya IP" data-en-placeholder="Code, discord:ID or IP" required><input id="ban-reason" placeholder="Sebep" data-en-placeholder="Reason"><input id="ban-days" type="number" min="0" step="1" placeholder="Gün (boş: süresiz)" data-en-placeholder="Days (empty: permanent)"><button data-en="Ban">Banla</button></form>
       <ul id="bans"></ul>
     </section>
-    <section><h2>Son olaylar</h2><ul id="events"></ul></section>
-    <section><h2>Görünüm ve sunucu</h2>
+    <section><h2 data-en="Recent events">Son olaylar</h2><ul id="events"></ul></section>
+    <section><h2 data-en="Appearance and server">Görünüm ve sunucu</h2>
       <form id="settings">
         <div id="fields"></div>
-        <button class="primary">Kaydet</button>
+        <button class="primary" data-en="Save">Kaydet</button>
       </form>
     </section>
   </main>

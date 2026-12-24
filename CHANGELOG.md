@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 0.9.0
+- İngilizce dil seçeneği (`"lang": "en"`): launcher, yönetim paneli, oyuncu mesajları, komutlar ve eklentiler.
+- İngilizce kurulum rehberi ([README.en.md](README.en.md)) ve örnek ayar.
 ## 0.8.2
 - MTA eklentisi her oyuncuyu atıyordu (istek biçimi servisle uyuşmuyordu); düzeltildi.
 

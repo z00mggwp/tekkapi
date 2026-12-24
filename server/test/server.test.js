@@ -365,3 +365,24 @@ test('komut satırı, TEKKAPI_CONFIG başka klasördeyse de servisin okuduğu do
   cli('bans.js', 'add', '203.0.113.5', 'x');
   assert.deepEqual(fs.readdirSync(dir).sort(), ['bans.json', 'whitelist.json']);
 });
+
+test('lang "en": oyuncu ve yönetici mesajları İngilizce gelir', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tk-')), 'config.json');
+  init(file, ['en', 'gmod', '198.51.100.9:27015', 'My City']);
+  const c = validate(JSON.parse(fs.readFileSync(file, 'utf8')));
+  assert.equal(publicConfig(c).lang, 'en');
+  assert.equal(c.servers[0].name, 'My City');
+  assert.equal(publicConfig(config()).lang, 'tr');
+  const gate = createGate({ getConfig: () => c });
+  assert.equal(gate.check('sunucu', { ip: IP }).reason, 'You can only join this server through its launcher.');
+  const list = path.join(path.dirname(file), 'bans.json');
+  assert.equal(bans.command(list, ['add', IP, 'cheating'], Date.now(), 'en'), `Banned: ${IP} (permanent)`);
+  assert.equal(gate.check('sunucu', { ip: IP }).allow, false);
+  assert.match(command(path.join(path.dirname(file), 'w.json'), ['add', 'x'], 'en'), /^Usage:/);
+});
+
+test('İngilizce örnek ayar, Türkçe örnekle aynı alanlara sahiptir', () => {
+  const en = require('../config.example.en.json');
+  assert.deepEqual(Object.keys(en).filter((k) => k !== 'lang'), Object.keys(example));
+  assert.deepEqual(en.servers.map((s) => s.game), example.servers.map((s) => s.game));
+});

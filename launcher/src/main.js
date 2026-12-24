@@ -7,6 +7,7 @@ const path = require('node:path');
 const { createClient } = require('./lib/api');
 const { newSecret, playerCode } = require('./lib/identity');
 const { buildLaunch, steamIdFromReg, safeUrl, newer, NEEDS_EXE, PROCESSES } = require('./lib/launch');
+const { say } = require('./lib/i18n');
 const { SIGNATURE, intact } = require('./signature');
 
 const brand = require('../brand.json');
@@ -17,6 +18,10 @@ let discordName = '';
 let win = null;
 let counted = '';
 let joinedAt = 0;
+
+// Dil servisten gelir; servise ulaşılamazsa brand.json geçerlidir.
+const lang = () => config?.lang || brand.lang || 'tr';
+const word = (tr, en) => say(lang(), tr, en);
 
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 function readSettings() {
@@ -106,10 +111,10 @@ async function play({ serverId, nick }) {
   addPlayTime();
   counted = '';
   const server = config?.servers.find((s) => s.id === serverId);
-  if (!server) throw new Error('Sunucu bulunamadı.');
+  if (!server) throw new Error(word('Sunucu bulunamadı.', 'Server not found.'));
   const settings = readSettings();
-  const plan = buildLaunch(server, { nick, exePath: settings.exe?.[server.game] || '' });
-  if (plan.file && !fs.existsSync(plan.file)) throw new Error('Oyun dosyası bulunamadı, yeniden seç.');
+  const plan = buildLaunch(server, { nick, exePath: settings.exe?.[server.game] || '', lang: lang() });
+  if (plan.file && !fs.existsSync(plan.file)) throw new Error(word('Oyun dosyası bulunamadı, yeniden seç.', 'Game file not found, choose it again.'));
   if (nick) saveSettings({ nick });
 
   await client.play({ serverId, nick, steam: await steamId(), secret: secret() });
@@ -120,7 +125,7 @@ async function play({ serverId, nick }) {
   if (plan.url) return shell.openExternal(plan.url);
   return new Promise((resolve, reject) => {
     const child = spawn(plan.file, plan.args, { cwd: path.dirname(plan.file), detached: true, stdio: 'ignore' });
-    child.once('error', () => reject(new Error('Oyun başlatılamadı (yönetici izni gerekebilir).')));
+    child.once('error', () => reject(new Error(word('Oyun başlatılamadı (yönetici izni gerekebilir).', 'The game did not start (it may need admin rights).'))));
     child.once('spawn', () => { child.unref(); resolve(); });
   });
 }
@@ -131,7 +136,7 @@ function registerIpc() {
     const { exe, nick, connections = 0, playSeconds = 0, hideConnect = false } = readSettings(); // gizli anahtar arayüze gönderilmez
     const latest = config?.launcher?.version;
     return {
-      online, config, discordName, brandName: brand.name, settings: { exe, nick, connections, playSeconds, hideConnect }, code,
+      online, config, discordName, lang: lang(), brandName: brand.name, settings: { exe, nick, connections, playSeconds, hideConnect }, code,
       signature: SIGNATURE, needsExe: NEEDS_EXE, version: app.getVersion(),
       update: newer(latest, app.getVersion()) && safeUrl(config.launcher.url) ? { version: latest, url: config.launcher.url } : null,
     };
@@ -193,7 +198,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('second-instance', () => { win?.restore(); win?.focus(); });
   app.whenReady().then(async () => {
     if (!intact()) {
-      dialog.showErrorBox('TekKapı', 'İmza değiştirilmiş. Orijinal sürümü kullanın.');
+      dialog.showErrorBox('TekKapı', word('İmza değiştirilmiş. Orijinal sürümü kullanın.', 'The signature was changed. Use the original build.'));
       return app.quit();
     }
     registerIpc();

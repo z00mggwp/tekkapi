@@ -3,11 +3,14 @@
 --   set tekkapi_url "http://127.0.0.1:8787"
 --   set tekkapi_key "config.json içindeki serverKey"
 --   set tekkapi_server "sunucu"
+--   set tekkapi_lang "tr"   (veya "en")
 --   ensure tekkapi
 local URL = GetConvar('tekkapi_url', 'http://127.0.0.1:8787')
 local KEY = GetConvar('tekkapi_key', '')
 local SERVER = GetConvar('tekkapi_server', 'sunucu')
-local DOWN = 'Giriş servisine ulaşılamadı, biraz sonra tekrar dene.'
+local EN = GetConvar('tekkapi_lang', 'tr') == 'en'
+local function word(tr, en) if EN then return en end return tr end
+local DOWN = word('Giriş servisine ulaşılamadı, biraz sonra tekrar dene.', 'The login service is unreachable, try again shortly.')
 local missed = {}
 
 local function encode(v)
@@ -26,7 +29,7 @@ AddEventHandler('playerConnecting', function(_, _, deferrals)
   local src = source
   deferrals.defer()
   Wait(0)
-  deferrals.update('TekKapı: launcher kontrol ediliyor...')
+  deferrals.update(word('TekKapı: launcher kontrol ediliyor...', 'TekKapı: checking your launcher...'))
   ask('/v1/check', src, function(text)
     if text == 'ALLOW' then
       deferrals.done()
@@ -44,7 +47,7 @@ CreateThread(function()
       ask('/v1/alive', id, function(text)
         if text == 'KICK' then
           missed[id] = (missed[id] or 0) + 1
-          if missed[id] >= 2 then DropPlayer(id, 'Launcher kapandı.') end
+          if missed[id] >= 2 then DropPlayer(id, word('Launcher kapandı.', 'Your launcher was closed.')) end
         elseif text == 'OK' then
           missed[id] = nil
         end

@@ -4,6 +4,19 @@ const $ = (id) => document.getElementById(id);
 // Anahtar yalnızca bu sekme açıkken saklanır.
 let key = sessionStorage.getItem('tekkapi-key') || '';
 
+let lang = 'tr';
+const word = (tr, en) => (lang === 'en' ? en : tr);
+
+/** Dil servisten gelir; sayfadaki sabit yazılar data-en özelliklerinden değişir. */
+async function loadLang() {
+  lang = (await fetch('/v1/config').then((r) => r.json()).catch(() => ({}))).lang || 'tr';
+  if (lang !== 'en') return;
+  document.documentElement.lang = 'en';
+  document.title = 'TekKapı Admin';
+  for (const n of document.querySelectorAll('[data-en]')) n.textContent = n.dataset.en;
+  for (const n of document.querySelectorAll('[data-en-placeholder]')) n.placeholder = n.dataset.enPlaceholder;
+}
+
 async function api(path, body) {
   const res = await fetch(`/admin/api/${path}`, {
     method: body ? 'POST' : 'GET',
@@ -36,7 +49,7 @@ function row(title, detail, buttons = []) {
 function fill(id, rows) {
   const empty = document.createElement('li');
   empty.className = 'empty';
-  empty.textContent = 'Yok.';
+  empty.textContent = word('Yok.', 'None.');
   $(id).replaceChildren(...(rows.length ? rows : [empty]));
 }
 
@@ -53,7 +66,7 @@ const ban = (subject) => () => {
   $('ban-subject').value = subject;
   $('ban-reason').focus();
 };
-const when = (iso) => new Date(iso).toLocaleString('tr-TR');
+const when = (iso) => new Date(iso).toLocaleString(word('tr-TR', 'en-GB'));
 const name = (p) => p.nick || p.discord || p.code;
 
 async function refresh() {
@@ -74,34 +87,35 @@ async function refresh() {
   $('login').hidden = true;
   document.querySelector('main').hidden = false;
   if (!loaded) await loadSettings();
-  fill('servers', data.servers.map((s) => row(s.name || s.id, `${s.players} oyuncu · whitelist ${s.whitelist ? 'açık' : 'kapalı'}`)));
+  fill('servers', data.servers.map((s) => row(s.name || s.id, `${s.players} ${word('oyuncu', 'players')} · whitelist ${s.whitelist ? word('açık', 'on') : word('kapalı', 'off')}`)));
   fill('requests', data.requests.map((r) => row(name(r), `${r.code} · ${r.server} · ${when(r.at)}`, [
-    ['Onayla', () => act('whitelist/add', { code: r.code, name: r.nick || r.discord }), true],
-    ['Sil', () => act('requests/dismiss', { code: r.code })],
+    [word('Onayla', 'Approve'), () => act('whitelist/add', { code: r.code, name: r.nick || r.discord }), true],
+    [word('Sil', 'Delete'), () => act('requests/dismiss', { code: r.code })],
   ])));
-  const TYPES = { join: 'girdi', denied: 'reddedildi', banned: 'banlı deneme' };
-  fill('events', data.events.slice(0, 20).map((e) => row(`${e.who || e.code || 'bilinmeyen'} · ${TYPES[e.type] || e.type}`,
+  const TYPES = { join: word('girdi', 'joined'), denied: word('reddedildi', 'refused'), banned: word('banlı deneme', 'banned attempt') };
+  fill('events', data.events.slice(0, 20).map((e) => row(`${e.who || e.code || word('bilinmeyen', 'unknown')} · ${TYPES[e.type] || e.type}`,
     `${e.server} · ${when(e.at)}${e.reason ? ` · ${e.reason}` : ''}`)));
-  fill('online', data.online.map((p) => row(name(p), `${p.code} · ${p.serverId}`, [['Banla', ban(p.code)]])));
+  fill('online', data.online.map((p) => row(name(p), `${p.code} · ${p.serverId}`, [[word('Banla', 'Ban'), ban(p.code)]])));
   fill('whitelist', data.whitelist.map((w) => row(w.name || w.code, `${w.code}${w.servers?.length ? ` · ${w.servers.join(', ')}` : ''}`, [
-    ['Çıkar', () => act('whitelist/remove', { code: w.code })],
+    [word('Çıkar', 'Remove'), () => act('whitelist/remove', { code: w.code })],
   ])));
-  fill('bans', data.bans.map((b) => row(b.subject, `${b.until ? `bitiş ${when(b.until)}` : 'süresiz'}${b.reason ? ` · ${b.reason}` : ''}`, [
-    ['Kaldır', () => act('ban/remove', { subject: b.subject })],
+  fill('bans', data.bans.map((b) => row(b.subject, `${b.until ? `${word('bitiş', 'until')} ${when(b.until)}` : word('süresiz', 'permanent')}${b.reason ? ` · ${b.reason}` : ''}`, [
+    [word('Kaldır', 'Lift'), () => act('ban/remove', { subject: b.subject })],
   ])));
 }
 
 /* Görünüm ve sunucu ayarları: kaydedilince launcherlar birkaç saniyede güncellenir. */
 const LABELS = {
-  name: 'Ad', subtitle: 'Alt başlık', tagline: 'Slogan', accent: 'Tema rengi', logo: 'Logo adresi',
-  background: 'Arka plan adresi', video: 'Video adresi', music: 'Müzik adresi', address: 'Adres (ip:port)',
-  description: 'Açıklama', map: 'Harita', maxPlayers: 'En fazla oyuncu', status: 'Durum',
+  name: ['Ad', 'Name'], subtitle: ['Alt başlık', 'Subtitle'], tagline: ['Slogan', 'Tagline'], accent: ['Tema rengi', 'Theme colour'],
+  logo: ['Logo adresi', 'Logo URL'], background: ['Arka plan adresi', 'Background URL'], video: ['Video adresi', 'Video URL'],
+  music: ['Müzik adresi', 'Music URL'], address: ['Adres (ip:port)', 'Address (ip:port)'], description: ['Açıklama', 'Description'],
+  map: ['Harita', 'Map'], maxPlayers: ['En fazla oyuncu', 'Max players'], status: ['Durum', 'Status'],
 };
 const LISTS = {
-  news: ['Güncelleme notları (başlık | tarih | metin)', ['title', 'date', 'text']],
-  staff: ['İdari ekip (ad | görev | resim adresi)', ['name', 'role', 'avatar']],
-  tips: ['Kural ipuçları (başlık | metin)', ['title', 'text']],
-  links: ['Destek düğmeleri (yazı | adres)', ['label', 'url']],
+  news: [['Güncelleme notları (başlık | tarih | metin)', 'Update notes (title | date | text)'], ['title', 'date', 'text']],
+  staff: [['İdari ekip (ad | görev | resim adresi)', 'Staff (name | role | picture URL)'], ['name', 'role', 'avatar']],
+  tips: [['Kural ipuçları (başlık | metin)', 'Rule tips (title | text)'], ['title', 'text']],
+  links: [['Destek düğmeleri (yazı | adres)', 'Support buttons (label | URL)'], ['label', 'url']],
 };
 let loaded = null;
 
@@ -112,14 +126,14 @@ function node(tag, text = '', attrs = {}) {
 function field(id, key, value) {
   if (key === 'whitelist') {
     const label = node('label', '', { className: 'check' });
-    label.append(node('input', '', { id, type: 'checkbox', checked: value }), 'Whitelist açık');
+    label.append(node('input', '', { id, type: 'checkbox', checked: value }), word('Whitelist açık', 'Whitelist on'));
     return label;
   }
-  const label = node('label', LABELS[key]);
+  const label = node('label', word(...LABELS[key]));
   let input;
   if (key === 'status') {
     input = node('select', '', { id });
-    for (const [v, t] of [['', 'Açık'], ['soon', 'Yakında'], ['maintenance', 'Bakımda']]) input.append(node('option', t, { value: v }));
+    for (const [v, t] of [['', word('Açık', 'Open')], ['soon', word('Yakında', 'Coming soon')], ['maintenance', word('Bakımda', 'Maintenance')]]) input.append(node('option', t, { value: v }));
   } else {
     input = node('input', '', { id });
   }
@@ -138,12 +152,12 @@ async function loadSettings() {
   };
   const parts = [grid('brand', loaded.brand, Object.keys(loaded.brand))];
   loaded.servers.forEach((s, i) => {
-    parts.push(node('h3', `Sunucu: ${s.id} (${s.game})`),
+    parts.push(node('h3', `${word('Sunucu', 'Server')}: ${s.id} (${s.game})`),
       grid(`server${i}`, s, Object.keys(s).filter((k) => k !== 'id' && k !== 'game')));
   });
   for (const [name, [title, keys]] of Object.entries(LISTS)) {
     const value = loaded[name].map((item) => keys.map((k) => item[k].replace(/[|\n]/g, ' ')).join(' | ')).join('\n');
-    parts.push(node('h3', title), node('textarea', '', { id: `list-${name}`, rows: 4, value }));
+    parts.push(node('h3', word(...title)), node('textarea', '', { id: `list-${name}`, rows: 4, value }));
   }
   $('fields').replaceChildren(...parts);
 }
@@ -186,5 +200,5 @@ $('add-ban').onsubmit = async (event) => {
   await act('ban/add', { subject: $('ban-subject').value.trim(), reason: $('ban-reason').value, days: $('ban-days').value });
   event.target.reset();
 };
-refresh();
+loadLang().then(refresh);
 setInterval(refresh, 10000);

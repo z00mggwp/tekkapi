@@ -1,0 +1,138 @@
+{
+  "lang": "en",
+  "host": "127.0.0.1",
+  "port": 8787,
+  "trustProxy": false,
+  "serverKey": "DEGISTIR",
+  "adminKey": "",
+  "sessionTimeoutSec": 60,
+  "joinWindowSec": 300,
+  "maxSessionsPerIp": 8,
+  "brand": {
+    "name": "Example",
+    "subtitle": "ROLEPLAY",
+    "tagline": "Your story starts here",
+    "accent": "#ce2020",
+    "logo": "",
+    "background": "",
+    "video": "",
+    "music": ""
+  },
+  "servers": [
+    {
+      "id": "fivem-ana",
+      "game": "fivem",
+      "name": "Main City",
+      "address": "127.0.0.1:30120",
+      "description": "FiveM roleplay",
+      "whitelist": true,
+      "map": "Los Santos",
+      "maxPlayers": 64
+    },
+    {
+      "id": "redm-bati",
+      "game": "redm",
+      "name": "Wild West",
+      "address": "127.0.0.1:30121",
+      "description": "RedM roleplay",
+      "whitelist": true,
+      "map": "New Austin",
+      "maxPlayers": 32
+    },
+    {
+      "id": "gmod-darkrp",
+      "game": "gmod",
+      "name": "DarkRP",
+      "address": "127.0.0.1:27015",
+      "description": "Garry's Mod",
+      "whitelist": true,
+      "map": "rp_downtown",
+      "maxPlayers": 64
+    },
+    {
+      "id": "mta-rp",
+      "game": "mta",
+      "name": "MTA Roleplay",
+      "address": "127.0.0.1:22003",
+      "description": "Multi Theft Auto",
+      "whitelist": true,
+      "map": "San Andreas",
+      "maxPlayers": 128
+    },
+    {
+      "id": "samp-rp",
+      "game": "samp",
+      "name": "SA-MP Roleplay",
+      "address": "127.0.0.1:7777",
+      "description": "SA-MP / open.mp",
+      "whitelist": true,
+      "map": "San Andreas",
+      "maxPlayers": 100
+    }
+  ],
+  "news": [
+    {
+      "title": "Server is open",
+      "date": "2026-12-24",
+      "text": "Edit your news in config.json.",
+      "new": true
+    },
+    {
+      "title": "Whitelist is on",
+      "date": "2026-12-23",
+      "text": "Send your player code to staff on Discord."
+    }
+  ],
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://example.com"
+    },
+    {
+      "label": "Discord",
+      "url": "https://discord.com"
+    }
+  ],
+  "staff": [
+    {
+      "name": "Founder",
+      "role": "Server owner",
+      "avatar": ""
+    },
+    {
+      "name": "Staff",
+      "role": "Whitelist team",
+      "avatar": ""
+    }
+  ],
+  "tips": [
+    {
+      "title": "FearRP",
+      "text": "Act like your character values their life."
+    },
+    {
+      "title": "RDM / VDM",
+      "text": "No killing or running people over without a reason."
+    },
+    {
+      "title": "MetaGaming",
+      "text": "Do not use knowledge your character did not learn in game."
+    },
+    {
+      "title": "PowerGaming",
+      "text": "Do not force actions that would be impossible in real life."
+    }
+  ],
+  "launcher": {
+    "version": "",
+    "url": ""
+  },
+  "discordWebhook": "",
+  "discord": {
+    "clientId": "",
+    "clientSecret": "",
+    "guildId": "",
+    "roleIds": [],
+    "redirectUri": ""
+  }
+}

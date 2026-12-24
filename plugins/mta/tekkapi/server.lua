@@ -1,6 +1,7 @@
 -- TekKapı · Engin — AGPL-3.0-or-later (MTA:SA)
 -- Kurulumdan sonra: aclrequest allow tekkapi all
 local missed = {}
+local function word(tr, en) if get("lang") == "en" then return en end return tr end
 
 -- fetchRemote'un formFields seçeneği multipart gönderir; servis bunu okumaz. Gövdeyi kendimiz kodluyoruz.
 local function encode(v)
@@ -22,7 +23,7 @@ addEventHandler("onPlayerJoin", root, function()
   local player = source
   ask("/v1/check", player, function(text)
     if not isElement(player) or text == "ALLOW" then return end
-    kickPlayer(player, text and text:match("^DENY|(.*)$") or "Giriş servisine ulaşılamadı.")
+    kickPlayer(player, text and text:match("^DENY|(.*)$") or word("Giriş servisine ulaşılamadı.", "The login service is unreachable."))
   end)
 end)
 
@@ -32,7 +33,7 @@ setTimer(function()
       if not isElement(player) then return end
       if text == "KICK" then
         missed[player] = (missed[player] or 0) + 1
-        if missed[player] >= 2 then kickPlayer(player, "Launcher kapandı.") end
+        if missed[player] >= 2 then kickPlayer(player, word("Launcher kapandı.", "Your launcher was closed.")) end
       elseif text == "OK" then
         missed[player] = nil
       end

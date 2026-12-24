@@ -2,6 +2,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const { playerCode } = require('./whitelist');
+const { say } = require('./i18n');
 
 const GAMES = ['fivem', 'redm', 'gmod', 'mta', 'samp'];
 
@@ -75,7 +76,8 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
   const permitted = (server, who) => !server.whitelist || Boolean(who.role) || isListed(who.code, server.id)
     || Boolean(who.discordId && isListed(`discord:${who.discordId}`, server.id));
   const banOf = (who, ip) => findBan([who.code, who.discordId && `discord:${who.discordId}`, ip].filter(Boolean));
-  const banText = (ban) => `Banlandın${ban.reason ? `: ${ban.reason}` : '.'}`;
+  const word = (tr, en) => say(getConfig().lang, tr, en);
+  const banText = (ban) => `${word('Banlandın', 'You are banned')}${ban.reason ? `: ${ban.reason}` : '.'}`;
   const report = (type, server, who, reason, ip) => onEvent({
     ip,
     type, server: server.name || server.id, serverId: server.id, code: who.code, nick: who.nick,
@@ -158,7 +160,7 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
   function check(serverId, player) {
     sweep();
     const server = findServer(serverId);
-    if (!server) return { allow: false, reason: 'Bilinmeyen sunucu kimliği' };
+    if (!server) return { allow: false, reason: word('Bilinmeyen sunucu kimliği', 'Unknown server id') };
     const ip = normalizeIp(player.ip);
     for (const s of sessions.values()) {
       const grant = s.grants.get(serverId);
@@ -171,8 +173,8 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     }
     const ban = findBan([ip]);
     if (ban) return { allow: false, reason: banText(ban) };
-    report('denied', server, { nick: player.nick }, 'launcher yok');
-    return { allow: false, reason: 'Bu sunucuya yalnızca launcher üzerinden girilebilir.' };
+    report('denied', server, { nick: player.nick }, word('launcher yok', 'no launcher'));
+    return { allow: false, reason: word('Bu sunucuya yalnızca launcher üzerinden girilebilir.', 'You can only join this server through its launcher.') };
   }
 
   /** Oyundaki oyuncunun launcher'ı hâlâ açık mı? */

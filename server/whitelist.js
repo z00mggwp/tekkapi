@@ -2,6 +2,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const { dataFile, read, save, watch } = require('./store');
+const { say, fileLang } = require('./i18n');
 
 /** Launcher'daki gizli anahtardan herkese söylenebilen oyuncu kodu. */
 function playerCode(secret) {
@@ -25,25 +26,26 @@ function loader(file, log = console) {
     && (!e.servers?.length || e.servers.includes(serverId)));
 }
 
-function command(file, [action, rawCode, name = '', servers = '']) {
+function command(file, [action, rawCode, name = '', servers = ''], lang = 'tr') {
   const list = read(file);
   if (action === 'list') {
-    return list.map((e) => `${e.code}  ${e.name || ''}  ${e.servers?.join(',') || '(tüm sunucular)'}`).join('\n') || 'Liste boş.';
+    return list.map((e) => `${e.code}  ${e.name || ''}  ${e.servers?.join(',') || say(lang, '(tüm sunucular)', '(all servers)')}`).join('\n') || say(lang, 'Liste boş.', 'The list is empty.');
   }
   const code = normalizeCode(rawCode);
   if (!['add', 'remove'].includes(action) || !code) {
-    return 'Kullanım: npm run wh -- add KOD|discord:ID "İsim" [sunucu1,sunucu2] | remove KOD | list';
+    return say(lang, 'Kullanım: npm run wh -- add KOD|discord:ID "İsim" [sunucu1,sunucu2] | remove KOD | list',
+      'Usage: npm run wh -- add CODE|discord:ID "Name" [server1,server2] | remove CODE | list');
   }
   const rest = list.filter((e) => normalizeCode(e.code) !== code);
   if (action === 'add') rest.push({ code, name, servers: servers.split(',').filter(Boolean) });
   save(file, rest);
-  if (action === 'add') return `Eklendi: ${code} ${name}`;
-  return rest.length === list.length ? `Listede yok: ${code}` : `Çıkarıldı: ${code}`;
+  if (action === 'add') return `${say(lang, 'Eklendi', 'Added')}: ${code} ${name}`;
+  return `${rest.length === list.length ? say(lang, 'Listede yok', 'Not on the list') : say(lang, 'Çıkarıldı', 'Removed')}: ${code}`;
 }
 
 if (require.main === module) {
   const file = dataFile('whitelist.json', 'TEKKAPI_WHITELIST');
-  console.log(command(file, process.argv.slice(2)));
+  console.log(command(file, process.argv.slice(2), fileLang()));
 }
 
 module.exports = { playerCode, normalizeCode, loader, command };

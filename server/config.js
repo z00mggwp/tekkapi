@@ -31,6 +31,7 @@ function validate(c) {
 /** Launcher'a gönderilen kısım. serverKey asla buraya girmez. */
 function publicConfig(c) {
   return {
+    lang: c.lang === 'en' ? 'en' : 'tr',
     brand: c.brand || {},
     servers: c.servers.map(({ id, game, name, address, description, whitelist, status, map, maxPlayers }) =>
       ({ id, game, name, address, description, whitelist: Boolean(whitelist), status: status || '', map: map || '', maxPlayers: maxPlayers || 0 })),
@@ -61,10 +62,12 @@ function loader(file, log = console) {
   };
 }
 
-/** Tek sunuculu ayar yazar: `init [oyun] [adres] ["Sunucu Adı"]` (varsayılan oyun fivem). */
-function init(file, [game = 'fivem', address, name] = []) {
+/** Tek sunuculu ayar yazar: `init [en] [oyun] [adres] ["Sunucu Adı"]` (varsayılan oyun fivem). */
+function init(file, args = []) {
+  const english = args[0] === 'en';
+  const [game = 'fivem', address, name] = english ? args.slice(1) : args;
   if (fs.existsSync(file)) return false;
-  const example = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.example.json'), 'utf8'));
+  const example = JSON.parse(fs.readFileSync(path.join(__dirname, english ? 'config.example.en.json' : 'config.example.json'), 'utf8'));
   const server = example.servers.find((s) => s.game === game);
   if (!server) throw new Error(`Geçersiz oyun "${game}". Seçenekler: ${GAMES.join(', ')}`);
   example.servers = [{ ...server, id: 'sunucu', address: address || server.address, name: name || server.name }];

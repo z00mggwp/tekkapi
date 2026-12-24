@@ -8,6 +8,13 @@
 #define TEKKAPI_URL    "127.0.0.1:8787"
 #define TEKKAPI_KEY    "config.json-icindeki-serverKey"
 #define TEKKAPI_SERVER "sunucu"
+#define TEKKAPI_EN     0 // 1: İngilizce mesaj / English messages
+
+#if TEKKAPI_EN
+    #define TEKKAPI_DENY "You can only join this server through its launcher."
+#else
+    #define TEKKAPI_DENY "Bu sunucuya yalnizca launcher uzerinden girilebilir."
+#endif
 
 new gMissed[MAX_PLAYERS];
 new gPending[MAX_PLAYERS]; // cevap beklenirken slot el değiştirirse eski cevap yok sayılır
@@ -55,7 +62,7 @@ public OnGateCheck(playerid, code, data[])
     if (!gPending[playerid] || !IsPlayerConnected(playerid)) return 0;
     gPending[playerid] = 0;
     if (code == 200 && !strcmp(data, "ALLOW", false)) return 1;
-    SendClientMessage(playerid, 0xFF5555FF, "Bu sunucuya yalnizca launcher uzerinden girilebilir.");
+    SendClientMessage(playerid, 0xFF5555FF, TEKKAPI_DENY);
     SetTimerEx("GateKick", 500, false, "i", playerid);
     return 1;
 }

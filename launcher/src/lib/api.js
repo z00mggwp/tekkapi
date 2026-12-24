@@ -18,7 +18,7 @@ function request(base, path, body) {
       let data = '';
       res.on('data', (c) => {
         data += c;
-        if (data.length > 1e6) req.destroy(new Error('Cevap çok büyük.'));
+        if (data.length > 1e6) req.destroy(new Error('Cevap çok büyük / response too large.'));
       });
       res.on('end', () => {
         try {
@@ -30,7 +30,7 @@ function request(base, path, body) {
         }
       });
     });
-    req.on('timeout', () => req.destroy(new Error('Servis cevap vermiyor.')));
+    req.on('timeout', () => req.destroy(new Error('Servis cevap vermiyor / the service is not responding.')));
     req.on('error', reject);
     req.end(payload);
   });

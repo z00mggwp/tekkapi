@@ -3,8 +3,11 @@
 const $ = (id) => document.getElementById(id);
 const api = window.tekkapi;
 const GAME_NAMES = { fivem: 'FiveM', redm: 'RedM', gmod: "Garry's Mod", mta: 'MTA:SA', samp: 'SA-MP' };
-const CLOSED = { soon: 'YAKINDA', maintenance: 'BAKIMDA' };
+const CLOSED = { soon: ['YAKINDA', 'SOON'], maintenance: ['BAKIMDA', 'MAINTENANCE'] };
 let state = null;
+const word = (tr, en) => (state?.lang === 'en' ? en : tr);
+const closed = (status) => CLOSED[status] && word(...CLOSED[status]);
+const locale = () => word('tr', 'en');
 let selected = '';
 let painted = '';
 let connecting = null;
@@ -19,7 +22,25 @@ function el(tag, text = '', attrs = {}) {
 
 const isUrl = (url) => /^https?:\/\//.test(url || '');
 const current = () => state.config?.servers.find((s) => s.id === selected);
-const duration = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor((s % 3600) / 60)} dk` : `${Math.floor(s / 60)} dk`);
+const duration = (s) => {
+  const minutes = `${Math.floor((s % 3600) / 60)} ${word('dk', 'min')}`;
+  return s >= 3600 ? `${Math.floor(s / 3600)} ${word('sa', 'h')} ${minutes}` : minutes;
+};
+
+/** Sayfadaki sabit yazılar: İngilizce karşılığı data-en özelliklerinde durur. */
+function translate() {
+  if (document.documentElement.lang === state.lang) return;
+  document.documentElement.lang = state.lang;
+  const swap = (selector, name, prop) => {
+    for (const n of document.querySelectorAll(`[${name}]`)) {
+      n.dataset[`${prop}Tr`] ??= n[prop];
+      n[prop] = state.lang === 'en' ? n.getAttribute(name) : n.dataset[`${prop}Tr`];
+    }
+  };
+  swap('[data-en]', 'data-en', 'textContent');
+  swap('[data-en-placeholder]', 'data-en-placeholder', 'placeholder');
+  swap('[data-en-title]', 'data-en-title', 'title');
+}
 
 function drawSignature(sig) {
   const NS = 'http://www.w3.org/2000/svg';
@@ -45,7 +66,7 @@ function source(node, url) {
 function avatar(member) {
   return isUrl(member.avatar)
     ? el('img', '', { className: 'avatar', src: member.avatar, alt: '' })
-    : el('span', (member.name || '?')[0].toLocaleUpperCase('tr'), { className: 'avatar' });
+    : el('span', (member.name || '?')[0].toLocaleUpperCase(locale()), { className: 'avatar' });
 }
 
 function showMember(member) {
@@ -56,6 +77,7 @@ function showMember(member) {
 }
 
 function paint() {
+  translate();
   const config = { brand: {}, servers: [], news: [], links: [], staff: [], ...state.config };
   const brand = config.brand;
   const name = brand.name || state.brandName;
@@ -63,7 +85,7 @@ function paint() {
   $('subtitle').textContent = brand.subtitle || '';
   document.title = name;
   $('tagline').textContent = brand.tagline || '';
-  $('initial').textContent = $('connect-initial').textContent = name[0].toLocaleUpperCase('tr');
+  $('initial').textContent = $('connect-initial').textContent = name[0].toLocaleUpperCase(locale());
   if (/^#[0-9a-f]{6}$/i.test(brand.accent || '')) document.documentElement.style.setProperty('--accent', brand.accent);
   source($('logo'), brand.logo);
   $('initial').hidden = !$('logo').hidden;
@@ -83,38 +105,40 @@ function paint() {
   $('no-connect').checked = state.settings.hideConnect;
   $('servers').replaceChildren(...config.servers.map((s) => {
     const button = el('button', '', { className: `${s.id === selected ? 'active' : ''} ${s.status ? 'closed' : ''}` });
-    const count = CLOSED[s.status] || `${s.players}${s.maxPlayers ? ` / ${s.maxPlayers}` : ''} oyuncu`;
+    const count = closed(s.status) || `${s.players}${s.maxPlayers ? ` / ${s.maxPlayers}` : ''} ${word('oyuncu', 'players')}`;
     button.append(el('b', s.name), el('small', GAME_NAMES[s.game] || s.game, { lang: 'en' }), el('small', ` · ${count}`));
     button.onclick = () => { selected = s.id; $('message').textContent = ''; paint(); };
     return button;
   }));
 
   const count = server ? `${server.players}${server.maxPlayers ? ` / ${server.maxPlayers}` : ''}` : '-';
-  $('players').textContent = `${count} Oyuncu`;
+  $('players').textContent = `${count} ${word('Oyuncu', 'Players')}`;
   $('player').textContent = state.settings.nick || '';
-  $('status').textContent = !state.online ? 'Giriş servisine ulaşılamıyor' : CLOSED[server?.status] || 'Çevrimiçi';
+  $('status').textContent = !state.online ? word('Giriş servisine ulaşılamıyor', 'Login service unreachable') : closed(server?.status) || word('Çevrimiçi', 'Online');
   $('status').className = state.online && !server?.status ? 'online' : '';
   // Whitelist'te yetkili başvuranı tanıyabilsin diye her oyunda ad sorulur.
   $('nick-row').hidden = !(server?.game === 'samp' || server?.whitelist);
-  $('nick-label').textContent = server?.game === 'samp' ? 'Nick' : 'Adın';
+  $('nick-label').textContent = server?.game === 'samp' ? 'Nick' : word('Adın', 'Your name');
   $('code-row').hidden = !server?.whitelist;
   $('code').textContent = state.code;
   $('discord').hidden = !(config.discordLogin && server?.whitelist);
-  $('discord').textContent = state.discordName ? `Discord: ${state.discordName}` : 'Discord ile giriş';
+  $('discord').textContent = state.discordName ? `Discord: ${state.discordName}` : word('Discord ile giriş', 'Sign in with Discord');
   $('discord').disabled = Boolean(state.discordName) || !state.online;
   $('play').disabled = !(server && state.online && !server.status) || Boolean(connecting && !connecting.joined);
 
   $('news').replaceChildren(...config.news.map((n) => {
     const article = el('article');
     const title = el('h3', n.title || '');
-    if (n.new) title.append(el('span', 'YENİ', { className: 'new' }));
+    if (n.new) title.append(el('span', word('YENİ', 'NEW'), { className: 'new' }));
     article.append(title, el('small', n.date || ''), el('p', n.text || ''));
     return article;
   }));
   const stats = [
-    ['Oyuncu', count], ['Sunucu', server?.name || '-'], ['Harita', server?.map || '-'], ['Adres', server?.address || '-'],
-    ['Durum', CLOSED[server?.status] || (state.online ? 'Açık' : 'Kapalı')], ['Toplam bağlantı', state.settings.connections],
-    ['Oyun', GAME_NAMES[server?.game] || '-'], ['Oyun süren', duration(state.settings.playSeconds)],
+    [word('Oyuncu', 'Players'), count], [word('Sunucu', 'Server'), server?.name || '-'], [word('Harita', 'Map'), server?.map || '-'],
+    [word('Adres', 'Address'), server?.address || '-'],
+    [word('Durum', 'Status'), closed(server?.status) || (state.online ? word('Açık', 'Open') : word('Kapalı', 'Closed'))],
+    [word('Toplam bağlantı', 'Total joins'), state.settings.connections],
+    [word('Oyun', 'Game'), GAME_NAMES[server?.game] || '-'], [word('Oyun süren', 'Play time'), duration(state.settings.playSeconds)],
   ];
   $('stats').replaceChildren(...stats.flatMap(([k, v]) => [el('dt', k), el('dd', String(v), { title: String(v) })]));
   $('staff').replaceChildren(...config.staff.map((member) => {
@@ -134,13 +158,14 @@ function paint() {
   $('exes').replaceChildren(...Object.entries(state.needsExe)
     .filter(([game]) => config.servers.some((s) => s.game === game))
     .map(([game, exe]) => {
-      const button = el('button', state.settings.exe?.[game] ? `${exe}: ${state.settings.exe[game]}` : `${exe} seç`);
+      const button = el('button', state.settings.exe?.[game] ? `${exe}: ${state.settings.exe[game]}` : word(`${exe} seç`, `Choose ${exe}`));
       button.onclick = async () => { await api.pickExe(game); await update(true); };
       return button;
     }));
-  $('version').textContent = `Sürüm ${state.version}`;
+  $('version').textContent = `${word('Sürüm', 'Version')} ${state.version}`;
   if (state.update && !updateDismissed) {
-    $('update-text').textContent = `Launcher ${state.update.version} yayımlandı (sende ${state.version}).`;
+    $('update-text').textContent = word(`Launcher ${state.update.version} yayımlandı (sende ${state.version}).`,
+      `Launcher ${state.update.version} is out (you have ${state.version}).`);
     $('update').hidden = false;
   }
 }
@@ -170,7 +195,8 @@ function tipAt(seconds) {
 }
 
 function setStage(done) {
-  const labels = ['Oyun başlatılıyor...', 'İçerik yükleniyor...', 'Sunucuya giriş bekleniyor...', 'İyi oyunlar!'];
+  const labels = [word('Oyun başlatılıyor...', 'Starting the game...'), word('İçerik yükleniyor...', 'Loading content...'),
+    word('Sunucuya giriş bekleniyor...', 'Waiting to join the server...'), word('İyi oyunlar!', 'Have fun!')];
   $('stage').textContent = labels[done === 3 ? 3 : done];
   $('fill').style.width = `${[10, 40, 70, 100][done]}%`;
   [...$('stages').children].forEach((li, i) => li.classList.toggle('done', i < done));
@@ -211,17 +237,17 @@ function startConnecting(server) {
     $('music').removeAttribute('src');
   }
   $('connect-server').textContent = `${server.name} · ${server.address}`;
-  $('cancel').textContent = 'İptal';
+  $('cancel').textContent = word('İptal', 'Cancel');
   setStage(0);
   tipAt(0);
   connecting = { serverId: server.id, seconds: 0, running: false, joined: false };
   if (state.settings.hideConnect) hideConnecting();
   else showConnecting();
-  $('show-connect').textContent = `${$('stage').textContent} (göster)`;
+  $('show-connect').textContent = `${$('stage').textContent} (${word('göster', 'show')})`;
   connecting.timer = setInterval(async () => {
     const mine = connecting;
     mine.seconds++;
-    $('elapsed').textContent = `Geçen süre ${String(Math.floor(mine.seconds / 60)).padStart(2, '0')}:${String(mine.seconds % 60).padStart(2, '0')}`;
+    $('elapsed').textContent = `${word('Geçen süre', 'Elapsed')} ${String(Math.floor(mine.seconds / 60)).padStart(2, '0')}:${String(mine.seconds % 60).padStart(2, '0')}`;
     tipAt(mine.seconds);
     if (mine.joined || mine.seconds % 3) return;
     const result = await api.progress(mine.serverId);
@@ -229,9 +255,9 @@ function startConnecting(server) {
     mine.running ||= result.running;
     mine.joined = result.state === 'joined';
     setStage(mine.joined ? 3 : mine.running ? 2 : 0);
-    $('show-connect').textContent = `${$('stage').textContent} (göster)`;
+    $('show-connect').textContent = `${$('stage').textContent} (${word('göster', 'show')})`;
     if (mine.joined) {
-      $('cancel').textContent = 'Ekranı kapat';
+      $('cancel').textContent = word('Ekranı kapat', 'Close screen');
       $('show-connect').hidden = true;
       paint();
     }
@@ -265,19 +291,19 @@ $('confirm-yes').onclick = async () => {
 $('confirm-no').onclick = () => { $('confirm').hidden = true; };
 $('mute').onclick = () => {
   $('music').muted = !$('music').muted;
-  $('mute').textContent = $('music').muted ? 'Sesi aç' : 'Sesi kapat';
+  $('mute').textContent = $('music').muted ? word('Sesi aç', 'Unmute') : word('Sesi kapat', 'Mute');
 };
 $('copy').onclick = async () => {
   await api.copyCode();
-  $('message').textContent = 'Kod kopyalandı. Yetkiliye gönder.';
+  $('message').textContent = word('Kod kopyalandı. Yetkiliye gönder.', 'Code copied. Send it to staff.');
 };
 $('discord').onclick = async () => {
-  $('message').textContent = 'Tarayıcıda Discord onayını ver.';
-  await api.discordLogin().catch(() => showError('Discord girişi başlatılamadı.'));
+  $('message').textContent = word('Tarayıcıda Discord onayını ver.', 'Approve Discord in your browser.');
+  await api.discordLogin().catch(() => showError(word('Discord girişi başlatılamadı.', 'Could not start Discord sign-in.')));
 };
 $('copy-address').onclick = async () => {
   await api.copyAddress(selected);
-  $('message').textContent = 'Sunucu adresi kopyalandı.';
+  $('message').textContent = word('Sunucu adresi kopyalandı.', 'Server address copied.');
 };
 $('open-settings').onclick = () => { $('settings').hidden = false; };
 $('close-settings').onclick = () => { $('settings').hidden = true; };
@@ -292,6 +318,6 @@ $('update-later').onclick = () => { updateDismissed = true; $('update').hidden =
 update(true).then(() => {
   drawSignature(state.signature);
   $('nick').value = state.settings.nick || '';
-  if (!state.online) showError('Giriş servisine ulaşılamıyor.');
+  if (!state.online) showError(word('Giriş servisine ulaşılamıyor.', 'Login service unreachable.'));
 });
 setInterval(update, 5000);

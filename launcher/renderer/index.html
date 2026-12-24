@@ -12,84 +12,84 @@
   <header>
     <div class="logo"><img id="logo" alt="" hidden><span id="initial"></span></div>
     <div class="titles">
-      <p class="welcome">HOŞ GELDİNİZ <b id="player"></b></p>
+      <p class="welcome"><span data-en="WELCOME">HOŞ GELDİNİZ</span> <b id="player"></b></p>
       <h1><span id="name"></span> <em id="subtitle"></em></h1>
       <p id="tagline"></p>
     </div>
     <div class="tools">
       <div class="row">
-        <button id="copy-address">IP kopyala</button>
-        <button id="open-settings" aria-label="Ayarlar" title="Ayarlar">⚙</button>
-        <button id="minimize" aria-label="Küçült">—</button>
-        <button id="close" aria-label="Kapat">✕</button>
+        <button id="copy-address" data-en="Copy IP">IP kopyala</button>
+        <button id="open-settings" aria-label="Ayarlar" title="Ayarlar" data-en-title="Settings">⚙</button>
+        <button id="minimize" aria-label="Küçült" data-en-title="Minimize">—</button>
+        <button id="close" aria-label="Kapat" data-en-title="Close">✕</button>
       </div>
       <span id="players" class="badge"></span>
     </div>
   </header>
 
   <aside class="left">
-    <h2 id="servers-title">SUNUCULAR</h2>
+    <h2 id="servers-title" data-en="SERVERS">SUNUCULAR</h2>
     <div id="solo" hidden><h3 id="solo-name"></h3><p id="solo-game" lang="en"></p><p id="solo-text"></p></div>
     <nav id="servers"></nav>
     <p id="status"></p>
-    <label id="nick-row" hidden><span id="nick-label">Nick</span> <input id="nick" maxlength="24" placeholder="Ad_Soyad"></label>
-    <p id="code-row" hidden>Oyuncu kodun <code id="code"></code> <button id="copy">Kopyala</button></p>
+    <label id="nick-row" hidden><span id="nick-label">Nick</span> <input id="nick" maxlength="24" placeholder="Ad_Soyad" data-en-placeholder="Name_Surname"></label>
+    <p id="code-row" hidden><span data-en="Your player code">Oyuncu kodun</span> <code id="code"></code> <button id="copy" data-en="Copy">Kopyala</button></p>
     <button id="discord" hidden></button>
     <p id="message" role="status"></p>
     <button id="show-connect" hidden></button>
-    <button id="play" disabled>SUNUCUYA BAĞLAN</button>
+    <button id="play" disabled data-en="CONNECT">SUNUCUYA BAĞLAN</button>
   </aside>
 
   <main>
-    <section class="panel news"><h2>GÜNCELLEME NOTLARI</h2><div id="news"></div></section>
-    <section class="panel"><h2>SUNUCU İSTATİSTİKLERİ</h2><dl id="stats"></dl></section>
+    <section class="panel news"><h2 data-en="UPDATE NOTES">GÜNCELLEME NOTLARI</h2><div id="news"></div></section>
+    <section class="panel"><h2 data-en="SERVER STATS">SUNUCU İSTATİSTİKLERİ</h2><dl id="stats"></dl></section>
   </main>
 
   <aside class="right">
-    <section class="panel staff"><h2>İDARİ EKİP</h2><div id="staff"></div></section>
-    <section class="panel"><h2>DESTEK SİSTEMİ</h2><div id="links"></div></section>
+    <section class="panel staff"><h2 data-en="STAFF">İDARİ EKİP</h2><div id="staff"></div></section>
+    <section class="panel"><h2 data-en="SUPPORT">DESTEK SİSTEMİ</h2><div id="links"></div></section>
     <div id="signature" title="kerB"></div>
   </aside>
 
   <div id="connect" class="overlay full" hidden>
     <video id="video" loop muted playsinline hidden></video>
     <audio id="music" loop></audio>
-    <button id="mute" hidden>Sesi kapat</button>
-    <div class="box info"><h2>BİLGİ</h2><p id="connect-server"></p><p>Oyundayken launcher'ı kapatma, yoksa sunucudan düşersin.</p></div>
+    <button id="mute" hidden data-en="Mute">Sesi kapat</button>
+    <div class="box info"><h2 data-en="INFO">BİLGİ</h2><p id="connect-server"></p><p data-en="Keep the launcher open while you play, or you will be dropped from the server.">Oyundayken launcher'ı kapatma, yoksa sunucudan düşersin.</p></div>
     <div class="center">
       <div class="ring"><span id="connect-initial"></span></div>
       <h3 id="stage" aria-live="polite"></h3>
       <div class="bar"><i id="fill"></i></div>
-      <ol id="stages"><li>Oyun açıldı</li><li>İçerik yükleniyor</li><li>Sunucuya giriş</li></ol>
+      <ol id="stages"><li data-en="Game started">Oyun açıldı</li><li data-en="Loading content">İçerik yükleniyor</li><li data-en="Joining server">Sunucuya giriş</li></ol>
       <p id="elapsed"></p>
-      <div class="row middle"><button id="hide-connect">Gizle</button><button id="cancel">İptal</button></div>
+      <div class="row middle"><button id="hide-connect" data-en="Hide">Gizle</button><button id="cancel" data-en="Cancel">İptal</button></div>
     </div>
     <div class="box tip" id="tip"><h2 id="tip-title"></h2><p id="tip-text"></p></div>
   </div>
 
   <div id="confirm" class="overlay" hidden>
-    <div class="box"><h2>BAĞLANTI İPTAL EDİLSİN Mİ?</h2><p>Oyun da kapatılır.</p>
-      <div class="row"><button id="confirm-yes" class="primary">EVET, KAPAT</button><button id="confirm-no">VAZGEÇ</button></div></div>
+    <div class="box"><h2 data-en="CANCEL CONNECTING?">BAĞLANTI İPTAL EDİLSİN Mİ?</h2><p data-en="The game will be closed too.">Oyun da kapatılır.</p>
+      <div class="row"><button id="confirm-yes" class="primary" data-en="YES, CLOSE">EVET, KAPAT</button><button id="confirm-no" data-en="GO BACK">VAZGEÇ</button></div></div>
   </div>
 
   <div id="settings" class="overlay" hidden>
-    <div class="box"><h2>AYARLAR</h2><div id="exes"></div><label class="check"><input id="no-connect" type="checkbox"> Bağlanma ekranını gösterme</label><p id="version"></p>
-      <div class="row"><button id="close-settings" class="primary">TAMAM</button></div></div>
+    <div class="box"><h2 data-en="SETTINGS">AYARLAR</h2><div id="exes"></div><label class="check"><input id="no-connect" type="checkbox"> <span data-en="Do not show the connecting screen">Bağlanma ekranını gösterme</span></label><p id="version"></p>
+      <div class="row"><button id="close-settings" class="primary" data-en="OK">TAMAM</button></div></div>
   </div>
 
   <div id="update" class="overlay" hidden>
-    <div class="box"><h2>YENİ SÜRÜM MEVCUT</h2><p id="update-text"></p>
-      <div class="row"><button id="update-get" class="primary">İNDİR</button><button id="update-later">SONRA</button></div></div>
+    <div class="box"><h2 data-en="NEW VERSION AVAILABLE">YENİ SÜRÜM MEVCUT</h2><p id="update-text"></p>
+      <div class="row"><button id="update-get" class="primary" data-en="DOWNLOAD">İNDİR</button><button id="update-later" data-en="LATER">SONRA</button></div></div>
   </div>
 
   <div id="error" class="overlay" hidden>
-    <div class="box"><h2>HATA</h2><p id="error-text"></p>
-      <div class="row"><button id="error-retry" class="primary">YENİDEN DENE</button><button id="error-close">KAPAT</button></div></div>
+    <div class="box"><h2 data-en="ERROR">HATA</h2><p id="error-text"></p>
+      <div class="row"><button id="error-retry" class="primary" data-en="TRY AGAIN">YENİDEN DENE</button><button id="error-close" data-en="CLOSE">KAPAT</button></div></div>
   </div>
 
   <div id="member" class="overlay" hidden>
     <div class="box member"><img id="member-avatar" alt="" hidden><h2 id="member-name"></h2><p id="member-role"></p>
-      <div class="row"><button id="member-close">KAPAT</button></div></div>
+      <div class="row"><button id="member-close" data-en="CLOSE">KAPAT</button></div></div>
   </div>
 
   <script src="app.js"></script>
