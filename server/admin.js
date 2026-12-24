@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { read, save } = require('./store');
 const whitelist = require('./whitelist');
 const bans = require('./bans');
+const settings = require('./settings');
 
 const STATIC = {
   '/admin': ['index.html', 'text/html'],
@@ -17,12 +18,20 @@ const digest = (v) => crypto.createHash('sha256').update(String(v || '')).digest
 const short = (v) => String(v || '').slice(0, 40);
 
 /** Tarayıcıdan yönetim. adminKey ayarlı değilse tamamen kapalıdır. */
-function createAdmin({ getConfig, files, now = Date.now }) {
+function createAdmin({ getConfig, files, configFile, now = Date.now }) {
   const failures = new Map();
+
+  const perIp = new Map();
 
   /** Whitelist yüzünden reddedilenler panelde "başvuru" olarak görünür. */
   function record(event) {
     if (event.type !== 'denied' || event.reason !== 'whitelist' || !event.code) return;
+    // Tek bir IP sahte kodlarla listeyi doldurup gerçek başvuruları itemesin.
+    const codes = perIp.get(event.ip) || new Map();
+    for (const [code, at] of codes) if (now() - at > 3600000) codes.delete(code);
+    if (!codes.has(event.code) && codes.size >= 3) return;
+    if (perIp.size > 10000) perIp.clear();
+    perIp.set(event.ip, codes.set(event.code, now()));
     const list = read(files.requests).filter((r) => !(r.code === event.code && r.serverId === event.serverId));
     list.unshift({
       code: event.code, nick: short(event.nick), discord: short(event.discord), discordId: event.discordId || '',
@@ -46,6 +55,14 @@ function createAdmin({ getConfig, files, now = Date.now }) {
       return message;
     },
     'ban/remove': (b) => bans.command(files.bans, ['remove', b.subject], now()),
+    'settings/save': (b) => {
+      try {
+        settings.apply(configFile, b);
+        return 'Kaydedildi.';
+      } catch (err) {
+        return `Kullanım hatası: ${err.message}`;
+      }
+    },
     'requests/dismiss': (b) => { dismiss(String(b.code)); return 'Başvuru silindi.'; },
   };
 
@@ -77,6 +94,9 @@ function createAdmin({ getConfig, files, now = Date.now }) {
       return send(401, { error: 'Yönetici anahtarı yanlış.' });
     }
 
+    if (req.method === 'GET' && url === '/admin/api/settings' && configFile) {
+      return send(200, settings.view(getConfig()));
+    }
     if (req.method === 'GET' && url === '/admin/api/state') {
       return send(200, {
         servers: getConfig().servers.map((s) => ({ id: s.id, name: s.name, whitelist: Boolean(s.whitelist), players: gate.playing(s.id) })),

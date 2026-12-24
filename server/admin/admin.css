@@ -11,6 +11,12 @@ li span { flex: 1; min-width: 200px; overflow-wrap: anywhere; }
 li small { display: block; color: var(--dim); }
 li.empty { color: var(--dim); }
 form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-input { font: inherit; padding: 6px 8px; background: #090505; color: inherit; border: 1px solid var(--edge); border-radius: 6px; }
+input, select { font: inherit; padding: 6px 8px; background: #090505; color: inherit; border: 1px solid var(--edge); border-radius: 6px; }
 button { font: inherit; padding: 6px 12px; background: #221010; color: inherit; border: 1px solid var(--edge); border-radius: 6px; cursor: pointer; }
 button.primary { background: var(--accent); border-color: var(--accent); }
+#settings, #fields { display: block; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.grid label { display: flex; flex-direction: column; color: var(--dim); }
+.grid label.check { flex-direction: row; gap: 8px; align-items: center; }
+h3 { font-size: 13px; margin: 8px 0; }
+textarea { width: 100%; font: inherit; padding: 6px 8px; background: #090505; color: inherit; border: 1px solid var(--edge); border-radius: 6px; margin-bottom: 8px; }

@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.7.0
+- Panelden görünüm, sunucu, haber, ekip, ipucu ve bağlantı düzenleme.
+- Whitelist başvuru listesi tek IP'den doldurulamaz (saatte 3 farklı kod).
+
 ## 0.6.0
 - Tarayıcıdan yönetim paneli (`/admin`): whitelist başvurularını onaylama, ban, oyundakiler.
 - Launcher kapanınca servise haber verir; oyuncu en geç 1 dakikada düşer.

@@ -12,13 +12,14 @@ const { createDiscord } = require('./discord');
 const { createAdmin } = require('./admin');
 
 const MAX_BODY = 4096;
+const MAX_ADMIN_BODY = 65536;
 
-function readBody(req) {
+function readBody(req, limit = MAX_BODY) {
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (chunk) => {
       data += chunk;
-      if (data.length > MAX_BODY) {
+      if (data.length > limit) {
         reject(new Error('too large'));
         req.destroy();
       }
@@ -57,7 +58,7 @@ function createServer(getConfig, gate = createGate({ getConfig }), discord = cre
       const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
       const ip = normalizeIp((config.trustProxy && forwarded) || req.socket.remoteAddress);
       const route = `${req.method} ${req.url.split('?')[0]}`;
-      if (admin && await admin.handle(req, res, { ip, gate, readBody })) return;
+      if (admin && await admin.handle(req, res, { ip, gate, readBody: (r) => readBody(r, MAX_ADMIN_BODY) })) return;
 
       if (route === 'GET /v1/config') {
         const data = publicConfig(config);
@@ -152,6 +153,7 @@ if (require.main === module) {
     const webhook = createLog({ getConfig });
     const admin = createAdmin({
       getConfig,
+      configFile: file,
       files: { whitelist: list, bans: banList, requests: path.join(path.dirname(file), 'requests.json') },
     });
     const gate = createGate({

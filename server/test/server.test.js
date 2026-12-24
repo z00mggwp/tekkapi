@@ -11,6 +11,7 @@ const bans = require('../bans');
 const { createLog } = require('../webhook');
 const { createDiscord } = require('../discord');
 const { createAdmin } = require('../admin');
+const settings = require('../settings');
 const { validate, publicConfig, loader, init } = require('../config');
 
 const example = require('../config.example.json');
@@ -302,4 +303,31 @@ test('yönetim paneli: anahtar, başvuru onayı, ban ve kapanan launcher', async
   assert.equal((await manage('state')).status, 429, 'deneme sınırı');
   current = { ...current, adminKey: '' };
   assert.equal((await fetch(`${base}/admin`)).status, 404, 'anahtar yoksa panel kapalı');
+});
+
+test('panelden ayar düzenleme sırlara dokunmaz, bozuk ayarı yazmaz; başvuru listesi spamlenemez', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-'));
+  const file = path.join(dir, 'config.json');
+  init(file, ['fivem']);
+  const before = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const view = settings.view(before);
+  assert.ok(!JSON.stringify(view).includes(before.serverKey) && !JSON.stringify(view).includes(before.adminKey));
+  view.brand.name = 'Yeni Ad';
+  view.servers[0].address = '5.6.7.8:30120';
+  settings.apply(file, { ...view, serverKey: 'x', adminKey: 'x', discordWebhook: 'https://kotu.example' });
+  const after = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(after.brand.name, 'Yeni Ad');
+  assert.equal(after.servers[0].address, '5.6.7.8:30120');
+  assert.equal(after.news[0].new, true);
+  assert.deepEqual([after.serverKey, after.adminKey, after.discordWebhook], [before.serverKey, before.adminKey, '']);
+  view.servers[0].address = 'bozuk adres';
+  assert.throws(() => settings.apply(file, view), /adres/);
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).servers[0].address, '5.6.7.8:30120');
+
+  const files = { requests: path.join(dir, 'r.json') };
+  const admin = createAdmin({ getConfig: config, files });
+  const ask = (i, ip) => admin.record({ type: 'denied', reason: 'whitelist', code: `C${i}`, ip, serverId: 'a' });
+  for (let i = 0; i < 20; i++) ask(i, '1.1.1.1');
+  ask(99, '2.2.2.2');
+  assert.deepEqual(JSON.parse(fs.readFileSync(files.requests, 'utf8')).map((r) => r.code), ['C99', 'C2', 'C1', 'C0']);
 });

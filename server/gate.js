@@ -74,7 +74,8 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     || Boolean(who.discordId && isListed(`discord:${who.discordId}`, server.id));
   const banOf = (who, ip) => findBan([who.code, who.discordId && `discord:${who.discordId}`, ip].filter(Boolean));
   const banText = (ban) => `Banlandın${ban.reason ? `: ${ban.reason}` : '.'}`;
-  const report = (type, server, who, reason) => onEvent({
+  const report = (type, server, who, reason, ip) => onEvent({
+    ip,
     type, server: server.name || server.id, serverId: server.id, code: who.code, nick: who.nick,
     discord: who.discordName, discordId: who.discordId, reason,
   });
@@ -138,7 +139,7 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     }
     if (!permitted(server, who)) {
       s.grants.delete(serverId);
-      report('denied', server, who, 'whitelist');
+      report('denied', server, who, 'whitelist', s.ip);
       return { ok: false, reason: 'whitelist', code: who.code };
     }
     s.grants.set(serverId, { ...who, expires: now() + timeouts().grant, steam: normalizeSteam(steam) });

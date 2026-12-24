@@ -82,6 +82,7 @@ Oyuncu sayısı, launcher ile girip eklentinin hâlâ gördüğü oyunculardır.
 
 - **Başvurular:** whitelist'te olmayan biri bağlanmayı denerse adı ve koduyla burada çıkar; **Onayla** yeterli.
 - **Oyunda olanlar**, whitelist ve ban listesi; ekleme, çıkarma.
+- **Görünüm ve sunucu:** ad, renk, logo, adres, haberler, ekip; `config.json` elle düzenlemeye gerek yok.
 
 `adminKey` boşsa panel kapalıdır. Anahtar düz HTTP üzerinden gitmesin: internetten erişeceksen HTTPS kullan.
 
