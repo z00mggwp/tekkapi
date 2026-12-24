@@ -1,0 +1,29 @@
+{
+  "host": "127.0.0.1",
+  "port": 8787,
+  "trustProxy": false,
+  "serverKey": "DEGISTIR",
+  "sessionTimeoutSec": 60,
+  "joinWindowSec": 300,
+  "maxSessionsPerIp": 8,
+  "brand": {
+    "name": "Örnek Roleplay",
+    "tagline": "Hikâyen burada başlıyor",
+    "accent": "#e2a93b",
+    "logo": "",
+    "background": ""
+  },
+  "servers": [
+    { "id": "fivem-ana", "game": "fivem", "name": "Ana Şehir", "address": "127.0.0.1:30120", "description": "FiveM roleplay" },
+    { "id": "redm-bati", "game": "redm", "name": "Vahşi Batı", "address": "127.0.0.1:30121", "description": "RedM roleplay" },
+    { "id": "gmod-darkrp", "game": "gmod", "name": "DarkRP", "address": "127.0.0.1:27015", "description": "Garry's Mod" },
+    { "id": "mta-rp", "game": "mta", "name": "MTA Roleplay", "address": "127.0.0.1:22003", "description": "Multi Theft Auto" },
+    { "id": "samp-rp", "game": "samp", "name": "SA-MP Roleplay", "address": "127.0.0.1:7777", "description": "SA-MP / open.mp" }
+  ],
+  "news": [
+    { "title": "Sunucu açıldı", "date": "2026-12-24", "text": "Haberlerini config.json içinden değiştirebilirsin." }
+  ],
+  "links": [
+    { "label": "Discord", "url": "https://discord.com" }
+  ]
+}

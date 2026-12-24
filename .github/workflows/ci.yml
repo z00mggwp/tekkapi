@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+        working-directory: server
+      - run: node --test
+        working-directory: launcher
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - run: lua5.4 plugins/test/run.lua
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: launcher
+      - run: npm run dist
+        working-directory: launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TekKapi-windows
+          path: launcher/dist/*.exe

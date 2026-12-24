@@ -1,0 +1,95 @@
+// TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
+'use strict';
+const http = require('node:http');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { createGate, normalizeIp } = require('./gate');
+const { publicConfig, loader, init } = require('./config');
+
+const MAX_BODY = 4096;
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > MAX_BODY) {
+        reject(new Error('too large'));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try {
+        const json = String(req.headers['content-type'] || '').includes('json');
+        resolve(json ? JSON.parse(data || '{}') || {} : Object.fromEntries(new URLSearchParams(data)));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sameKey(a, b) {
+  const hash = (v) => crypto.createHash('sha256').update(String(v || '')).digest();
+  return crypto.timingSafeEqual(hash(a), hash(b));
+}
+
+function createServer(getConfig, gate = createGate({ getConfig })) {
+  return http.createServer(async (req, res) => {
+    const send = (status, body) => {
+      const text = typeof body === 'string';
+      res.writeHead(status, {
+        'Content-Type': text ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      res.end(text ? body : JSON.stringify(body));
+    };
+    try {
+      const config = getConfig();
+      const forwarded = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+      const ip = normalizeIp((config.trustProxy && forwarded) || req.socket.remoteAddress);
+      const route = `${req.method} ${req.url.split('?')[0]}`;
+
+      if (route === 'GET /v1/config') return send(200, publicConfig(config));
+      if (req.method !== 'POST') return send(404, { error: 'not found' });
+      const body = await readBody(req);
+
+      // Launcher uçları
+      if (route === 'POST /v1/session') {
+        const token = gate.createSession(ip);
+        return token ? send(200, { token }) : send(429, { error: 'Bu IP için çok fazla oturum.' });
+      }
+      if (route === 'POST /v1/heartbeat') {
+        return gate.heartbeat(body.token, ip) ? send(200, { ok: true }) : send(401, { error: 'session' });
+      }
+      if (route === 'POST /v1/play') {
+        return gate.play(body.token, ip, body) ? send(200, { ok: true }) : send(401, { error: 'session' });
+      }
+
+      // Oyun sunucusu uçları (düz metin cevap: Pawn ve Lua kolay okusun)
+      if (route === 'POST /v1/check' || route === 'POST /v1/alive') {
+        if (!sameKey(body.key, config.serverKey)) return send(403, 'ERROR|bad key');
+        if (route === 'POST /v1/alive') return send(200, gate.stillAlive(body.serverId, body) ? 'OK' : 'KICK');
+        const result = gate.check(body.serverId, body);
+        return send(200, result.allow ? 'ALLOW' : `DENY|${result.reason}`);
+      }
+      return send(404, { error: 'not found' });
+    } catch {
+      if (!res.headersSent && !res.destroyed) send(400, { error: 'bad request' });
+    }
+  });
+}
+
+if (require.main === module) {
+  const file = path.resolve(process.env.TEKKAPI_CONFIG || path.join(__dirname, 'config.json'));
+  if (process.argv.includes('--init')) {
+    console.log(init(file) ? `Oluşturuldu: ${file}` : `Zaten var, dokunulmadı: ${file}`);
+  } else {
+    const getConfig = loader(file);
+    const { host = '127.0.0.1', port = 8787 } = getConfig();
+    createServer(getConfig).listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
+  }
+}
+
+module.exports = { createServer };

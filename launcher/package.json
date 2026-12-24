@@ -1,0 +1,36 @@
+{
+  "name": "tekkapi-launcher",
+  "productName": "TekKapı",
+  "version": "0.1.0",
+  "description": "Roleplay sunucuları için özelleştirilebilir launcher",
+  "author": "Engin",
+  "license": "AGPL-3.0-or-later",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win portable --publish never"
+  },
+  "build": {
+    "appId": "io.github.z00mggwp.tekkapi",
+    "productName": "TekKapi",
+    "copyright": "© 2026 Engin",
+    "files": [
+      "src/**",
+      "renderer/**",
+      "brand.json",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "TekKapi-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

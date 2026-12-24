@@ -1,0 +1,22 @@
+TekKapı
+Copyright (C) 2026 Engin (https://github.com/z00mggwp)
+
+Bu program özgür yazılımdır: GNU Affero General Public License sürüm 3 veya
+(isterseniz) daha sonraki bir sürümü koşullarında dağıtabilir ve
+değiştirebilirsiniz. Metin: LICENSE. Hiçbir garanti verilmez.
+
+AGPL sürüm 3, madde 7(b) uyarınca ek koşul
+------------------------------------------
+Bu programı veya değiştirilmiş sürümlerini dağıtan ya da ağ üzerinden sunan
+herkes, launcher arayüzünün sağ alt köşesindeki "Engin" imzasını görünür ve
+değiştirilmemiş olarak, kaynak dosyalardaki telif ve yazar bildirimlerini de
+olduğu gibi korumak zorundadır. İmza gizlenemez, örtülemez veya başka bir
+adla değiştirilemez. Sunucu adı, logosu, renkleri ve diğer her şey serbestçe
+özelleştirilebilir.
+
+Additional term under AGPL v3 section 7(b): every distributed or network-served
+version, modified or not, must keep the "Engin" signature visible and unaltered
+in the bottom-right corner of the launcher interface, and must keep the author
+notices in the source files.
+
+The signature is drawn from the Great Vibes typeface (SIL Open Font License).

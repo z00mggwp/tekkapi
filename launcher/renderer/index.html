@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self'">
+  <title>TekKapı</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <img id="background" alt="" hidden>
+  <aside>
+    <header>
+      <img id="logo" alt="" hidden>
+      <h1 id="name"></h1>
+      <p id="tagline"></p>
+    </header>
+    <nav id="servers"></nav>
+    <p id="status"></p>
+  </aside>
+  <main>
+    <section id="hero">
+      <span id="game" lang="en"></span>
+      <h2 id="server-name"></h2>
+      <p id="description"></p>
+      <label id="nick-row" hidden>Nick <input id="nick" maxlength="24" placeholder="Ad_Soyad"></label>
+      <div class="row">
+        <button id="play" disabled>OYNA</button>
+        <button id="pick" class="ghost" hidden></button>
+      </div>
+      <p id="message" role="status"></p>
+    </section>
+    <section id="news"></section>
+    <footer>
+      <div id="links"></div>
+      <div id="signature" title="TekKapı · Engin"></div>
+    </footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

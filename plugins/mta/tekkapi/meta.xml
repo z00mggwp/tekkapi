@@ -1,0 +1,13 @@
+<meta>
+    <info author="Engin" name="TekKapı" version="0.1.0" type="script" />
+    <script src="server.lua" type="server" />
+    <settings>
+        <setting name="@url" value="http://127.0.0.1:8787" />
+        <setting name="@key" value="" />
+        <setting name="@server" value="mta-rp" />
+    </settings>
+    <aclrequest>
+        <right name="function.fetchRemote" access="true" />
+        <right name="function.kickPlayer" access="true" />
+    </aclrequest>
+</meta>
