@@ -6,10 +6,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { createGate, normalizeSteam } = require('../gate');
 const { createServer } = require('../index');
+const { playerCode, command, loader: whitelist } = require('../whitelist');
 const { validate, publicConfig, loader, init } = require('../config');
 
 const example = require('../config.example.json');
-const config = () => validate({ ...example, serverKey: 'k'.repeat(32) });
+const open = { ...example, servers: example.servers.map((s) => ({ ...s, whitelist: false })) };
+const config = () => validate({ ...open, serverKey: 'k'.repeat(32) });
 const IP = '203.0.113.7';
 
 function setup() {
@@ -27,7 +29,7 @@ test('sadece launcher açık olması yetmez, Oyna gerekir ve izin tek kullanıml
   const { gate } = setup();
   const token = gate.createSession(IP);
   assert.equal(gate.check('fivem-ana', { ip: IP }).allow, false);
-  assert.ok(gate.play(token, IP, { serverId: 'fivem-ana' }));
+  assert.ok(gate.play(token, IP, { serverId: 'fivem-ana' }).ok);
   assert.equal(gate.check('fivem-ana', { ip: '198.51.100.1' }).allow, false);
   assert.equal(gate.check('redm-bati', { ip: IP }).allow, false);
   assert.equal(gate.check('fivem-ana', { ip: IP + ':50000' }).allow, true);
@@ -68,7 +70,7 @@ test('SA-MP nick eşleşmeli, SteamID uyuşmazlığı reddedilir', () => {
 test('başka IP token kullanamaz, IP başına oturum sınırı var', () => {
   const { gate } = setup();
   const token = gate.createSession(IP);
-  assert.equal(gate.play(token, '198.51.100.1', { serverId: 'fivem-ana' }), false);
+  assert.equal(gate.play(token, '198.51.100.1', { serverId: 'fivem-ana' }).ok, false);
   for (let i = 1; i < 8; i++) assert.ok(gate.createSession(IP));
   assert.equal(gate.createSession(IP), null);
 });
@@ -106,4 +108,30 @@ test('HTTP: tam akış', async (t) => {
   assert.equal(await check(), 'ALLOW');
   assert.equal((await post('/v1/session', { x: 'y'.repeat(9000) }).catch(() => ({ status: 0 }))).status === 200, false);
   assert.equal((await fetch(base + '/v1/config')).status, 200);
+});
+
+test('whitelist: listede olmayan izin alamaz, çıkarılan oyuncu düşer', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tk-')), 'whitelist.json');
+  const secret = 'a'.repeat(64);
+  const code = playerCode(secret);
+  const locked = () => validate({ ...example, serverKey: 'k'.repeat(32) });
+  const gate = createGate({ getConfig: locked, isListed: whitelist(file) });
+  const token = gate.createSession(IP);
+  const press = (serverId, s = secret) => gate.play(token, IP, { serverId, secret: s });
+  let tick = 1;
+  const run = (...args) => {
+    command(file, args);
+    fs.utimesSync(file, new Date(), new Date(Date.now() + 5000 * tick++));
+  };
+
+  assert.deepEqual(press('fivem-ana'), { ok: false, reason: 'whitelist', code });
+  run('add', code.toLowerCase(), 'Ali', 'fivem-ana');
+  assert.ok(press('fivem-ana').ok);
+  assert.equal(press('redm-bati').ok, false);
+  assert.equal(press('fivem-ana', code).ok, false, 'kodu bilmek yetmez, gizli anahtar gerekir');
+  assert.ok(press('fivem-ana').ok);
+  assert.equal(gate.check('fivem-ana', { ip: IP }).allow, true);
+  assert.equal(gate.stillAlive('fivem-ana', { ip: IP }), true);
+  run('remove', code);
+  assert.equal(gate.stillAlive('fivem-ana', { ip: IP }), false);
 });

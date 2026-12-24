@@ -33,3 +33,6 @@ footer { display: flex; justify-content: space-between; align-items: flex-end; p
 #links { display: flex; gap: 8px; flex-wrap: wrap; }
 #signature { width: 74px; opacity: .7; position: relative; z-index: 2; }
 #signature svg { display: block; width: 100%; }
+#code-row { color: var(--dim); margin-top: 4px; }
+#code { color: var(--text); font-size: 16px; letter-spacing: .08em; user-select: all; margin: 0 8px; }
+#code-row button { padding: 4px 10px; }

@@ -27,7 +27,8 @@ function validate(c) {
 function publicConfig(c) {
   return {
     brand: c.brand || {},
-    servers: c.servers.map(({ id, game, name, address, description }) => ({ id, game, name, address, description })),
+    servers: c.servers.map(({ id, game, name, address, description, whitelist }) =>
+      ({ id, game, name, address, description, whitelist: Boolean(whitelist) })),
     news: c.news || [],
     links: c.links || [],
   };

@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createGate, normalizeIp } = require('./gate');
 const { publicConfig, loader, init } = require('./config');
+const whitelist = require('./whitelist');
 
 const MAX_BODY = 4096;
 
@@ -64,7 +65,12 @@ function createServer(getConfig, gate = createGate({ getConfig })) {
         return gate.heartbeat(body.token, ip) ? send(200, { ok: true }) : send(401, { error: 'session' });
       }
       if (route === 'POST /v1/play') {
-        return gate.play(body.token, ip, body) ? send(200, { ok: true }) : send(401, { error: 'session' });
+        const result = gate.play(body.token, ip, body);
+        if (result.ok) return send(200, { ok: true });
+        if (result.reason === 'whitelist') {
+          return send(403, { error: `Whitelist'te değilsin. Yetkiliye oyuncu kodunu gönder: ${result.code || 'kod yok'}` });
+        }
+        return send(401, { error: 'session' });
       }
 
       // Oyun sunucusu uçları (düz metin cevap: Pawn ve Lua kolay okusun)
@@ -88,7 +94,9 @@ if (require.main === module) {
   } else {
     const getConfig = loader(file);
     const { host = '127.0.0.1', port = 8787 } = getConfig();
-    createServer(getConfig).listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
+    const list = path.resolve(process.env.TEKKAPI_WHITELIST || path.join(path.dirname(file), 'whitelist.json'));
+    const gate = createGate({ getConfig, isListed: whitelist.loader(list) });
+    createServer(getConfig, gate).listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
   }
 }
 

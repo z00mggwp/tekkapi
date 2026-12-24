@@ -1,10 +1,10 @@
 {
   "name": "tekkapi-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "TekKapı giriş servisi: oyun sunucusuna yalnızca launcher'dan girilmesini sağlar",
   "license": "AGPL-3.0-or-later",
   "main": "index.js",
-  "scripts": { "start": "node index.js", "init": "node index.js --init", "test": "node --test" },
+  "scripts": { "start": "node index.js", "init": "node index.js --init", "wh": "node whitelist.js", "test": "node --test" },
   "engines": { "node": ">=18" }
 }

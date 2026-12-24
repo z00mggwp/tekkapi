@@ -57,6 +57,20 @@ npm run dist       # dist/TekKapi-<sürüm>.exe
 
 RedM ve SA-MP için oyuncu bir kez `RedM.exe` / `samp.exe` dosyasını gösterir.
 
+## Whitelist
+
+`config.json` içinde bir sunucuda `"whitelist": true` ise yalnızca listedeki oyuncular girebilir
+(örnek ayarda hepsinde açık; `false` yaparsan herkes girer).
+
+1. Oyuncu launcher'da **oyuncu kodunu** kopyalayıp yetkiliye gönderir.
+2. Yetkili, `server` klasöründe: `npm run wh -- add 1A2B-3C4D-5E6F "Ali"`
+   (yalnızca belli sunucular için sona `fivem-ana,samp-rp` ekle).
+3. Çıkarmak için `npm run wh -- remove KOD`, görmek için `npm run wh -- list`.
+
+Servisi yeniden başlatmak gerekmez. Listeden çıkarılan oyuncu oyundaysa 1-2 dakika içinde atılır.
+Kod, launcher'ın sakladığı gizli anahtardan türetilir; kodu başkasının görmesi onun yerine girmesine yetmez.
+Oyuncu bilgisayar değiştirir veya launcher ayarlarını silerse kodu değişir.
+
 ## Sınırlar
 
 - Bu bir **hile koruması değildir**. Kaynak açık olduğu için bilgili biri servise launcher gibi istek atan

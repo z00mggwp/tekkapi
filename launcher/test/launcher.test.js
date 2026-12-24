@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { buildLaunch, steamIdFromReg, safeUrl } = require('../src/lib/launch');
 const { createClient } = require('../src/lib/api');
 const { SIGNATURE, intact } = require('../src/signature');
+const { newSecret, playerCode } = require('../src/lib/identity');
 
 test('her oyun için başlatma komutu', () => {
   const address = '1.2.3.4:30120';
@@ -42,4 +43,10 @@ test('oturum süresi dolunca yenilenir', async () => {
 test('imza değiştirilirse fark edilir', () => {
   assert.ok(intact());
   assert.equal(intact({ ...SIGNATURE, owner: 'Baskasi' }), false);
+});
+
+test('oyuncu kodu servisle aynı hesaplanır', () => {
+  const secret = newSecret();
+  assert.match(playerCode(secret), /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+  assert.equal(playerCode(secret), require('../../server/whitelist').playerCode(secret));
 });

@@ -1,6 +1,7 @@
 // TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
 'use strict';
 const crypto = require('node:crypto');
+const { playerCode } = require('./whitelist');
 
 const GAMES = ['fivem', 'redm', 'gmod', 'mta', 'samp'];
 
@@ -15,7 +16,7 @@ function normalizeIp(value) {
   return String(value || '').trim().replace(/^::ffff:/, '').replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, '$1');
 }
 
-function createGate({ getConfig, now = Date.now }) {
+function createGate({ getConfig, isListed = () => false, now = Date.now }) {
   const sessions = new Map();
 
   const timeouts = () => {
@@ -24,6 +25,9 @@ function createGate({ getConfig, now = Date.now }) {
   };
   const alive = (s) => now() - s.seen <= timeouts().session;
   const findServer = (id) => getConfig().servers.find((s) => s.id === id);
+
+  /** Whitelist kapalı sunucuda herkes geçer. */
+  const permitted = (server, code) => !server.whitelist || isListed(code, server.id);
 
   function sweep() {
     for (const [token, s] of sessions) if (!alive(s)) sessions.delete(token);
@@ -53,16 +57,23 @@ function createGate({ getConfig, now = Date.now }) {
   }
 
   /** Oyuncu launcher'da "Oyna"ya bastı: tek kullanımlık giriş izni. */
-  function play(token, ip, { serverId, nick, steam }) {
+  function play(token, ip, { serverId, nick, steam, secret }) {
     const s = session(token, ip);
-    if (!s || !findServer(serverId)) return false;
+    const server = findServer(serverId);
+    if (!s || !server) return { ok: false, reason: 'session' };
     s.seen = now();
+    const code = playerCode(secret);
+    if (!permitted(server, code)) {
+      s.grants.delete(serverId);
+      return { ok: false, reason: 'whitelist', code };
+    }
     s.grants.set(serverId, {
       expires: now() + timeouts().grant,
+      code,
       nick: String(nick || ''),
       steam: normalizeSteam(steam),
     });
-    return true;
+    return { ok: true };
   }
 
   function matches(server, record, player) {
@@ -81,6 +92,7 @@ function createGate({ getConfig, now = Date.now }) {
       const grant = s.grants.get(serverId);
       if (s.ip !== ip || !grant || grant.expires < now() || !matches(server, grant, player)) continue;
       s.grants.delete(serverId);
+      if (!permitted(server, grant.code)) continue;
       s.active.set(serverId, grant);
       return { allow: true };
     }
@@ -95,7 +107,7 @@ function createGate({ getConfig, now = Date.now }) {
     const ip = normalizeIp(player.ip);
     for (const s of sessions.values()) {
       const record = s.active.get(serverId);
-      if (s.ip === ip && record && matches(server, record, player)) return true;
+      if (s.ip === ip && record && matches(server, record, player) && permitted(server, record.code)) return true;
     }
     return false;
   }

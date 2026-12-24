@@ -1,10 +1,11 @@
 // TekKapı · Engin — AGPL-3.0-or-later
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, clipboard } = require('electron');
 const { spawn, execFile } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createClient } = require('./lib/api');
+const { newSecret, playerCode } = require('./lib/identity');
 const { buildLaunch, steamIdFromReg, safeUrl, NEEDS_EXE } = require('./lib/launch');
 const { SIGNATURE, intact } = require('./signature');
 
@@ -24,6 +25,15 @@ function readSettings() {
 }
 function saveSettings(patch) {
   fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), ...patch }, null, 2));
+}
+
+function secret() {
+  let value = readSettings().secret;
+  if (!playerCode(value)) {
+    value = newSecret();
+    saveSettings({ secret: value });
+  }
+  return value;
 }
 
 async function refresh() {
@@ -59,7 +69,7 @@ async function play({ serverId, nick }) {
   if (plan.file && !fs.existsSync(plan.file)) throw new Error('Oyun dosyası bulunamadı, yeniden seç.');
   if (nick) saveSettings({ nick });
 
-  await client.play({ serverId, nick, steam: await steamId() });
+  await client.play({ serverId, nick, steam: await steamId(), secret: secret() });
 
   if (plan.sampNick && process.platform === 'win32') {
     await run('reg', ['add', 'HKCU\\Software\\SAMP', '/v', 'PlayerName', '/t', 'REG_SZ', '/d', plan.sampNick, '/f']);
@@ -73,9 +83,12 @@ async function play({ serverId, nick }) {
 }
 
 function registerIpc() {
-  ipcMain.handle('state', () => ({
-    online, config, brandName: brand.name, settings: readSettings(), signature: SIGNATURE, needsExe: NEEDS_EXE,
-  }));
+  ipcMain.handle('state', () => {
+    const code = playerCode(secret());
+    const { exe, nick } = readSettings(); // gizli anahtar arayüze gönderilmez
+    return { online, config, brandName: brand.name, settings: { exe, nick }, code, signature: SIGNATURE, needsExe: NEEDS_EXE };
+  });
+  ipcMain.handle('copy-code', () => clipboard.writeText(playerCode(secret())));
   ipcMain.handle('play', async (_, request) => {
     try {
       await play(request);

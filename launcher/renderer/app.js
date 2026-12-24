@@ -60,6 +60,8 @@ function paint() {
   $('server-name').textContent = server?.name || '';
   $('description').textContent = server?.description || '';
   $('nick-row').hidden = server?.game !== 'samp';
+  $('code-row').hidden = !server?.whitelist;
+  $('code').textContent = state.code;
   const exe = server && state.needsExe[server.game];
   $('pick').hidden = !exe;
   if (exe) $('pick').textContent = state.settings.exe?.[server.game] ? `${exe} seçildi (değiştir)` : `${exe} seç`;
@@ -93,6 +95,10 @@ $('play').onclick = async () => {
   const result = await window.tekkapi.play({ serverId: selected, nick: server.game === 'samp' ? $('nick').value.trim() : '' });
   $('message').textContent = result.ok ? 'İyi oyunlar! Oyundayken launcher açık kalmalı.' : result.error;
   await update(true);
+};
+$('copy').onclick = async () => {
+  await window.tekkapi.copyCode();
+  $('message').textContent = 'Kod kopyalandı. Sunucu yetkilisine gönder.';
 };
 $('pick').onclick = async () => {
   await window.tekkapi.pickExe(state.config.servers.find((s) => s.id === selected).game);
