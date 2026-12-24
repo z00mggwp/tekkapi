@@ -47,6 +47,8 @@ function paint() {
   $('status').textContent = state.online ? 'Bağlı' : 'Giriş servisine ulaşılamıyor';
   $('status').className = state.online ? 'online' : '';
 
+  // Tek sunuculu kurulumda liste gereksiz.
+  $('servers').classList.toggle('single', config.servers.length < 2);
   if (!config.servers.some((s) => s.id === selected)) selected = config.servers[0]?.id || '';
   $('servers').replaceChildren(...config.servers.map((s) => {
     const button = el('button', s.name, { className: s.id === selected ? 'active' : '' });

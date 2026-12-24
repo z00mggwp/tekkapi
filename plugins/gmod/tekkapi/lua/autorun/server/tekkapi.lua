@@ -3,7 +3,7 @@
 -- Servis aynı makinedeyse srcds'i -allowlocalhttp ile başlat.
 local URL = CreateConVar("tekkapi_url", "http://127.0.0.1:8787", FCVAR_PROTECTED)
 local KEY = CreateConVar("tekkapi_key", "", FCVAR_PROTECTED)
-local SERVER = CreateConVar("tekkapi_server", "gmod-darkrp", FCVAR_PROTECTED)
+local SERVER = CreateConVar("tekkapi_server", "sunucu", FCVAR_PROTECTED)
 
 local function ask(path, ply, done)
   http.Post(URL:GetString() .. path, {

@@ -7,7 +7,7 @@
 // HTTP() adresinde "http://" yazılmaz. Servis aynı makinede çalışmalı (HTTPS yok).
 #define TEKKAPI_URL    "127.0.0.1:8787"
 #define TEKKAPI_KEY    "config.json-icindeki-serverKey"
-#define TEKKAPI_SERVER "samp-rp"
+#define TEKKAPI_SERVER "sunucu"
 
 new gMissed[MAX_PLAYERS];
 new gPending[MAX_PLAYERS]; // cevap beklenirken slot el değiştirirse eski cevap yok sayılır

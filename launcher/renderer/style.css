@@ -36,3 +36,4 @@ footer { display: flex; justify-content: space-between; align-items: flex-end; p
 #code-row { color: var(--dim); margin-top: 4px; }
 #code { color: var(--text); font-size: 16px; letter-spacing: .08em; user-select: all; margin: 0 8px; }
 #code-row button { padding: 4px 10px; }
+#servers.single { visibility: hidden; }

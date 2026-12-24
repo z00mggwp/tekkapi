@@ -22,11 +22,12 @@ Kontrol **sunucu tarafındadır**: IP'yi elle yazarak bağlanan oyuncu reddedili
 
 ```sh
 cd server
-npm run init     # config.json ve rastgele serverKey üretir
+npm run init -- fivem 1.2.3.4:30120 "Sunucu Adı"   # oyun: fivem, redm, gmod, mta, samp
 npm start
 ```
 
-`config.json` içinde sunucu adı, renk, logo, arka plan, sunucu listesi, haberler ve bağlantılar değiştirilir.
+Bu, tek sunucun için `config.json` ve rastgele `serverKey` üretir (sunucu kimliği `sunucu`, eklentilerde de
+varsayılan bu). Argümansız `npm run init` beş oyunluk bir örnek yazar. `config.json` içinde sunucu adı, renk, logo, arka plan, sunucu listesi, haberler ve bağlantılar değiştirilir.
 Dosya kaydedilince servis yeniden başlatmadan okur ve launcherlar birkaç saniye içinde güncellenir.
 
 Servis varsayılan olarak yalnızca `127.0.0.1` dinler. Oyuncuların erişmesi için önüne HTTPS veren bir

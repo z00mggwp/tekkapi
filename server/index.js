@@ -90,7 +90,7 @@ function createServer(getConfig, gate = createGate({ getConfig })) {
 if (require.main === module) {
   const file = path.resolve(process.env.TEKKAPI_CONFIG || path.join(__dirname, 'config.json'));
   if (process.argv.includes('--init')) {
-    console.log(init(file) ? `Oluşturuldu: ${file}` : `Zaten var, dokunulmadı: ${file}`);
+    console.log(init(file, process.argv.slice(process.argv.indexOf('--init') + 1)) ? `Oluşturuldu: ${file}` : `Zaten var, dokunulmadı: ${file}`);
   } else {
     const getConfig = loader(file);
     const { host = '127.0.0.1', port = 8787 } = getConfig();

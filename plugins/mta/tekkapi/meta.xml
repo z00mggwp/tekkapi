@@ -4,7 +4,7 @@
     <settings>
         <setting name="@url" value="http://127.0.0.1:8787" />
         <setting name="@key" value="" />
-        <setting name="@server" value="mta-rp" />
+        <setting name="@server" value="sunucu" />
     </settings>
     <aclrequest>
         <right name="function.fetchRemote" access="true" />

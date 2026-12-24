@@ -2,11 +2,11 @@
 -- server.cfg:
 --   set tekkapi_url "http://127.0.0.1:8787"
 --   set tekkapi_key "config.json içindeki serverKey"
---   set tekkapi_server "fivem-ana"
+--   set tekkapi_server "sunucu"
 --   ensure tekkapi
 local URL = GetConvar('tekkapi_url', 'http://127.0.0.1:8787')
 local KEY = GetConvar('tekkapi_key', '')
-local SERVER = GetConvar('tekkapi_server', 'fivem-ana')
+local SERVER = GetConvar('tekkapi_server', 'sunucu')
 local DOWN = 'Giriş servisine ulaşılamadı, biraz sonra tekrar dene.'
 local missed = {}
 

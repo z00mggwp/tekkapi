@@ -135,3 +135,12 @@ test('whitelist: listede olmayan izin alamaz, çıkarılan oyuncu düşer', () =
   run('remove', code);
   assert.equal(gate.stillAlive('fivem-ana', { ip: IP }), false);
 });
+
+test('init tek sunuculu kurulum yazar', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tk-')), 'config.json');
+  init(file, ['samp', '1.2.3.4:7777', 'Los Santos RP']);
+  const c = validate(JSON.parse(fs.readFileSync(file, 'utf8')));
+  assert.deepEqual(c.servers.map((s) => [s.id, s.game, s.address, s.name]), [['sunucu', 'samp', '1.2.3.4:7777', 'Los Santos RP']]);
+  assert.equal(c.brand.name, 'Los Santos RP');
+  assert.throws(() => init(file + '2', ['csgo']), /Geçersiz oyun/);
+});
