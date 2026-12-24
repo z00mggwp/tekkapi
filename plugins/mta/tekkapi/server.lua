@@ -2,15 +2,17 @@
 -- Kurulumdan sonra: aclrequest allow tekkapi all
 local missed = {}
 
+-- fetchRemote'un formFields seçeneği multipart gönderir; servis bunu okumaz. Gövdeyi kendimiz kodluyoruz.
+local function encode(v)
+  return (tostring(v):gsub("[^%w%-%._~]", function(c) return ("%%%02X"):format(c:byte()) end))
+end
+
 local function ask(path, player, done)
   fetchRemote(get("url") .. path, {
     method = "POST",
-    formFields = {
-      key = get("key"),
-      serverId = get("server"),
-      ip = getPlayerIP(player),
-      nick = getPlayerName(player),
-    },
+    headers = { ["Content-Type"] = "application/x-www-form-urlencoded" },
+    postData = ("key=%s&serverId=%s&ip=%s&nick=%s"):format(encode(get("key")), encode(get("server")),
+      encode(getPlayerIP(player)), encode(getPlayerName(player))),
   }, function(text, info)
     done(info.success and info.statusCode == 200 and text or nil)
   end)

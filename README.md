@@ -152,9 +152,8 @@ Servis adresinin yalnızca IPv4 (A) kaydı olsun: giriş, launcher ile aynı IP'
   Kullanmadan önce güncel platform lisans sözleşmesini kontrol et; sorumluluk sunucu sahibindedir.
 - **SA-MP / open.mp** eklentisi gerçek bir open.mp sunucusunda uçtan uca test ediliyor
   (`test/openmp/run.js`, sunucu tarafı NPC ile; gerçek oyun istemcisiyle denenmedi).
-- **FiveM** eklentisi gerçek bir FXServer'da yüklendi; izin, red ve düşme davranışı sunucu içinde sahte
-  oyuncuyla doğrulandı (gerçek oyun istemcisiyle denenmedi). RedM, Garry's Mod ve MTA eklentileri henüz
-  gerçek sunucuda denenmedi, sahte oyun API'leriyle testli.
+- **FiveM, Garry's Mod ve MTA** eklentileri gerçek sunucularda denendi: yükleniyor, izin, red ve düşme çalışıyor.
+  Gerçek oyun istemcisi yerine sunucu içinde sahte oyuncu veya bot kullanıldı. **RedM** henüz denenmedi.
 
 ## Lisans
 

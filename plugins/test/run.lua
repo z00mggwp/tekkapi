@@ -55,8 +55,14 @@ kicked = nil; reply = 'KICK'; nabiz(); assert(kicked == nil); nabiz(); assert(ki
 local events, mtaKick, beat = {}, nil, nil
 load_in('plugins/mta/tekkapi/server.lua', env({
   get = function(k) return k end, root = {}, source = 'p',
-  getPlayerIP = function() return '203.0.113.7' end, getPlayerName = function() return 'Ali' end,
-  fetchRemote = function(_, _, cb) cb(reply, { success = true, statusCode = 200 }) end,
+  getPlayerIP = function() return '203.0.113.7' end, getPlayerName = function() return 'Ali & Veli' end,
+  fetchRemote = function(_, options, cb)
+    -- Gerçek MTA: formFields multipart olur ve servis okuyamaz.
+    assert(not options.formFields, 'formFields kullanma')
+    assert(options.headers['Content-Type'] == 'application/x-www-form-urlencoded')
+    assert(options.postData == 'key=key&serverId=server&ip=203.0.113.7&nick=Ali%20%26%20Veli', options.postData)
+    cb(reply, { success = true, statusCode = 200 })
+  end,
   isElement = function() return true end, kickPlayer = function(_, m) mtaKick = m end,
   addEventHandler = function(n, _, f) events[n] = f end,
   setTimer = function(f) beat = f end, getElementsByType = function() return { 'p' } end,

@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 0.8.2
+- MTA eklentisi her oyuncuyu atıyordu (istek biçimi servisle uyuşmuyordu); düzeltildi.
+
 ## 0.8.1
 - `npm run wh` / `npm run ban`, ayar dosyası başka klasördeyken servisin okuduğu dosyaya yazar.
 
