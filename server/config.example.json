@@ -124,5 +124,13 @@
   "launcher": {
     "version": "",
     "url": ""
+  },
+  "discordWebhook": "",
+  "discord": {
+    "clientId": "",
+    "clientSecret": "",
+    "guildId": "",
+    "roleIds": [],
+    "redirectUri": ""
   }
 }

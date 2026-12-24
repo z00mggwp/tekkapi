@@ -90,6 +90,35 @@ Servisi yeniden başlatmak gerekmez. Listeden çıkarılan oyuncu oyundaysa 1-2 
 Kod, launcher'ın sakladığı gizli anahtardan türetilir; kodu başkasının görmesi onun yerine girmesine yetmez.
 Oyuncu bilgisayar değiştirir veya launcher ayarlarını silerse kodu değişir.
 
+## Ban
+
+```sh
+npm run ban -- add 1A2B-3C4D-5E6F "hile" 7   # 7 gün; gün yazmazsan süresiz
+npm run ban -- add 203.0.113.7 "troll"       # IP banı
+npm run ban -- list
+npm run ban -- remove 1A2B-3C4D-5E6F
+```
+
+Banlı oyuncu oyundaysa 1-2 dakika içinde atılır. `discord:ID` de banlanabilir (Discord girişi açıksa).
+Kod banı, launcher ayarlarını silen oyuncuda yeni kod üretildiği için whitelist'siz sunucuda aşılabilir; IP banını da kullan.
+
+## Discord
+
+**Log:** kanal ayarlarından bir webhook oluşturup adresini `discordWebhook` alanına yaz. Girişler, reddedilenler
+ve banlı denemeler düşer. IP adresi yazılmaz.
+
+**Rol whitelist'i:**
+
+1. <https://discord.com/developers/applications> adresinde uygulama aç, **OAuth2** bölümünden Client ID ve
+   Client Secret al.
+2. Redirect olarak `https://servis-adresin/v1/discord/callback` ekle.
+3. `config.json` içinde `discord` alanını doldur: `clientId`, `clientSecret`, `guildId` (Discord sunucu id),
+   `roleIds` (whitelist rolleri), `redirectUri` (2. adımdaki adresin aynısı).
+
+Launcher'da "Discord ile giriş" düğmesi çıkar. Kimliği ve rolleri Discord söyler, oyuncu uyduramaz.
+Tek tek eklemek için: `npm run wh -- add discord:123456789012345678 "Ali"`.
+Servis adresinin yalnızca IPv4 (A) kaydı olsun: giriş, launcher ile aynı IP'den tamamlanmalı.
+
 ## Sınırlar
 
 - Bu bir **hile koruması değildir**. Kaynak açık olduğu için bilgili biri servise launcher gibi istek atan

@@ -13,6 +13,7 @@ const brand = require('../brand.json');
 const client = createClient(process.env.TEKKAPI_API || brand.apiUrl);
 let config = null;
 let online = false;
+let discordName = '';
 let win = null;
 let counted = '';
 let joinedAt = 0;
@@ -41,7 +42,7 @@ function secret() {
 async function refresh() {
   try {
     config = await client.config();
-    await client.heartbeat();
+    discordName = (await client.heartbeat()).discord || '';
     online = true;
   } catch {
     online = false;
@@ -130,7 +131,7 @@ function registerIpc() {
     const { exe, nick, connections = 0, playSeconds = 0, hideConnect = false } = readSettings(); // gizli anahtar arayüze gönderilmez
     const latest = config?.launcher?.version;
     return {
-      online, config, brandName: brand.name, settings: { exe, nick, connections, playSeconds, hideConnect }, code,
+      online, config, discordName, brandName: brand.name, settings: { exe, nick, connections, playSeconds, hideConnect }, code,
       signature: SIGNATURE, needsExe: NEEDS_EXE, version: app.getVersion(),
       update: newer(latest, app.getVersion()) && safeUrl(config.launcher.url) ? { version: latest, url: config.launcher.url } : null,
     };
@@ -142,6 +143,17 @@ function registerIpc() {
   ipcMain.handle('retry', () => refresh());
   ipcMain.handle('minimize', () => win.minimize());
   ipcMain.handle('close', () => win.close());
+  ipcMain.handle('discord-login', async () => {
+    const { url } = await client.discordStart();
+    if (!String(url).startsWith('https://discord.com/oauth2/')) return;
+    await shell.openExternal(url);
+    // Tarayıcıda onaylanınca adı hemen görmek için kısa süre sık yokla.
+    let tries = 0;
+    const timer = setInterval(async () => {
+      await refresh();
+      if (discordName || ++tries > 60) clearInterval(timer);
+    }, 3000);
+  });
   ipcMain.handle('copy-code', () => clipboard.writeText(playerCode(secret())));
   ipcMain.handle('play', async (_, request) => {
     try {

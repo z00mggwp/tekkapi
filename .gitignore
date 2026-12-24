@@ -3,3 +3,4 @@ dist/
 server/config.json
 *.log
 server/whitelist.json
+server/bans.json

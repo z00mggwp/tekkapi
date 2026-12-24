@@ -6,6 +6,9 @@ const crypto = require('node:crypto');
 const { createGate, normalizeIp } = require('./gate');
 const { publicConfig, loader, init } = require('./config');
 const whitelist = require('./whitelist');
+const bans = require('./bans');
+const { createLog } = require('./webhook');
+const { createDiscord } = require('./discord');
 
 const MAX_BODY = 4096;
 
@@ -36,7 +39,9 @@ function sameKey(a, b) {
   return crypto.timingSafeEqual(hash(a), hash(b));
 }
 
-function createServer(getConfig, gate = createGate({ getConfig })) {
+const page = (text) => `<!doctype html><meta charset="utf-8"><title>TekKapı</title><body style="font-family:sans-serif;background:#110808;color:#eee;text-align:center;padding-top:20vh"><h2>${text}</h2>`;
+
+function createServer(getConfig, gate = createGate({ getConfig }), discord = createDiscord({ getConfig })) {
   return http.createServer(async (req, res) => {
     const send = (status, body) => {
       const text = typeof body === 'string';
@@ -55,7 +60,25 @@ function createServer(getConfig, gate = createGate({ getConfig })) {
       if (route === 'GET /v1/config') {
         const data = publicConfig(config);
         data.servers.forEach((s) => { s.players = gate.playing(s.id); });
+        data.discordLogin = discord.enabled();
         return send(200, data);
+      }
+      if (route === 'GET /v1/discord/callback') {
+        const query = new URL(req.url, 'http://x').searchParams;
+        const token = discord.claim(query.get('state'));
+        const html = (status, text) => {
+          res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+          res.end(page(text));
+        };
+        if (!token || !query.get('code')) return html(400, 'Bağlantının süresi dolmuş. Launcher\'dan tekrar dene.');
+        try {
+          const who = await discord.exchange(query.get('code'));
+          return gate.setIdentity(token, ip, who)
+            ? html(200, 'Giriş tamam. Launcher\'a dönebilirsin.')
+            : html(403, 'Giriş, launcher\'ın çalıştığı bilgisayardan (aynı IP) yapılmalı.');
+        } catch (err) {
+          return html(403, /^Discord/.test(err.message) ? err.message : 'Discord girişi tamamlanamadı.');
+        }
       }
       if (req.method !== 'POST') return send(404, { error: 'not found' });
       const body = await readBody(req);
@@ -66,14 +89,27 @@ function createServer(getConfig, gate = createGate({ getConfig })) {
         return token ? send(200, { token }) : send(429, { error: 'Bu IP için çok fazla oturum.' });
       }
       if (route === 'POST /v1/heartbeat') {
-        return gate.heartbeat(body.token, ip) ? send(200, { ok: true }) : send(401, { error: 'session' });
+        if (!gate.heartbeat(body.token, ip)) return send(401, { error: 'session' });
+        return send(200, { ok: true, discord: gate.identity(body.token, ip)?.name || '' });
+      }
+      if (route === 'POST /v1/discord/start') {
+        if (!gate.heartbeat(body.token, ip)) return send(401, { error: 'session' });
+        const url = discord.start(body.token);
+        return url ? send(200, { url }) : send(404, { error: 'Discord girişi ayarlanmamış.' });
       }
       if (route === 'POST /v1/play') {
+        // Rol geri alınmış olabilir: bir dakikadan eskiyse Discord'a yeniden sor.
+        const who = gate.identity(body.token, ip);
+        if (who && discord.enabled() && Date.now() - who.checked > 60000) {
+          const fresh = await discord.member(who.access).catch(() => null);
+          gate.setIdentity(body.token, ip, fresh);
+        }
         const result = gate.play(body.token, ip, body);
         if (result.ok) return send(200, { ok: true });
         if (result.reason === 'whitelist') {
           return send(403, { error: `Whitelist'te değilsin. Yetkiliye oyuncu kodunu gönder: ${result.code || 'kod yok'}` });
         }
+        if (result.reason === 'banned') return send(403, { error: result.message });
         if (result.reason === 'closed') return send(403, { error: 'Bu sunucu şu an kapalı.' });
         return send(401, { error: 'session' });
       }
@@ -107,7 +143,11 @@ if (require.main === module) {
     const getConfig = loader(file);
     const { host = '127.0.0.1', port = 8787 } = getConfig();
     const list = path.resolve(process.env.TEKKAPI_WHITELIST || path.join(path.dirname(file), 'whitelist.json'));
-    const gate = createGate({ getConfig, isListed: whitelist.loader(list) });
+    const banList = path.resolve(process.env.TEKKAPI_BANS || path.join(path.dirname(file), 'bans.json'));
+    const webhook = createLog({ getConfig });
+    const gate = createGate({
+      getConfig, isListed: whitelist.loader(list), findBan: bans.loader(banList), onEvent: webhook.event,
+    });
     createServer(getConfig, gate).listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
   }
 }

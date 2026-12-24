@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.5.0
+- Ban sistemi: oyuncu kodu, Discord id veya IP; süreli ya da süresiz (`npm run ban`).
+- Discord webhook log'u (IP yazılmaz).
+- Discord ile giriş: whitelist rolü olan veya `discord:ID` listede olan oyuncu girer.
+
 ## 0.4.1
 - Köşedeki imza "kerB" oldu ve küçüldü.
 

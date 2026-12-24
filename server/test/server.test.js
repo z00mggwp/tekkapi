@@ -7,6 +7,9 @@ const path = require('node:path');
 const { createGate, normalizeSteam } = require('../gate');
 const { createServer } = require('../index');
 const { playerCode, command, loader: whitelist } = require('../whitelist');
+const bans = require('../bans');
+const { createLog } = require('../webhook');
+const { createDiscord } = require('../discord');
 const { validate, publicConfig, loader, init } = require('../config');
 
 const example = require('../config.example.json');
@@ -166,4 +169,92 @@ test('oyuncu sayısı, bağlanma durumu, iptal ve kapalı sunucu', () => {
   assert.equal(gate.playing('fivem-ana'), 0, 'eklenti sormayı bıraktıysa sayılmaz');
   current = validate({ ...current, servers: current.servers.map((s) => ({ ...s, status: 'maintenance' })) });
   assert.equal(press().reason, 'closed');
+});
+
+test('ban: kod, IP ve süre; oyundaki banlı oyuncu düşer', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tk-')), 'bans.json');
+  let time = Date.parse('2026-12-24T00:00:00Z');
+  const events = [];
+  const gate = createGate({
+    getConfig: config, now: () => time, findBan: bans.loader(file, console, () => time), onEvent: (e) => events.push(e),
+  });
+  const secret = 'b'.repeat(64);
+  const token = gate.createSession(IP);
+  const press = () => gate.play(token, IP, { serverId: 'fivem-ana', secret });
+  let tick = 1;
+  const run = (...args) => {
+    bans.command(file, args, time);
+    fs.utimesSync(file, new Date(), new Date(Date.now() + 5000 * tick++));
+  };
+
+  assert.ok(press().ok);
+  gate.check('fivem-ana', { ip: IP });
+  run('add', playerCode(secret), 'hile', '1');
+  assert.equal(gate.stillAlive('fivem-ana', { ip: IP }), false);
+  assert.deepEqual(press(), { ok: false, reason: 'banned', message: 'Banlandın: hile' });
+  run('remove', playerCode(secret));
+  run('add', IP, 'troll');
+  assert.equal(press().reason, 'banned');
+  assert.match(gate.check('fivem-ana', { ip: IP }).reason, /troll/);
+  run('remove', IP);
+  run('add', playerCode(secret), 'hile', '1');
+  time += 2 * 86400000;
+  const fresh = gate.createSession(IP);
+  assert.ok(gate.play(fresh, IP, { serverId: 'fivem-ana', secret }).ok, 'süreli ban biter');
+  assert.deepEqual(events.map((e) => e.type), ['join', 'banned', 'banned']);
+  assert.match(bans.command(file, ['add', 'abc'], time), /Kullanım/);
+});
+
+test('Discord log: IP yazmaz, etiket atmaz, yalnızca Discord adresine gider', async () => {
+  const sent = [];
+  let url = 'https://discord.com/api/webhooks/1/abc';
+  const hook = createLog({
+    getConfig: () => ({ discordWebhook: url }), delay: 10000,
+    send: async (u, o) => { sent.push(JSON.parse(o.body)); return { ok: true }; },
+  });
+  hook.event({ type: 'join', server: 'Ana', code: 'AAAA-BBBB-CCCC', nick: '@everyone `x`' });
+  await hook.flush();
+  assert.equal(sent[0].content, '🟢 girdi | Ana | everyone  x · AAAA-BBBB-CCCC');
+  assert.deepEqual(sent[0].allowed_mentions, { parse: [] });
+  url = 'https://kotu.example/api/webhooks/1/abc';
+  hook.event({ type: 'join', server: 'Ana' });
+  await hook.flush();
+  assert.equal(sent.length, 1);
+});
+
+test('Discord ile giriş: rol whitelist sayılır, state tek kullanımlık, başka IP kimlik bağlayamaz', async (t) => {
+  const locked = () => validate({
+    ...example, serverKey: 'k'.repeat(32),
+    discord: { clientId: '1', clientSecret: 's', guildId: '2', roleIds: ['wl'], redirectUri: 'https://x/v1/discord/callback' },
+  });
+  let roles = ['wl'];
+  const fake = async (url) => ({
+    ok: true,
+    json: async () => (url.endsWith('/token')
+      ? { access_token: 'a' }
+      : { user: { id: '123456789012345678', username: 'ali' }, roles }),
+  });
+  const gate = createGate({ getConfig: locked });
+  const discord = createDiscord({ getConfig: locked, send: fake });
+  const server = createServer(locked, gate, discord);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (url, body) => fetch(base + url, { method: 'POST', body: new URLSearchParams(body) });
+  const { token } = await (await post('/v1/session', {})).json();
+  const play = () => post('/v1/play', { token, serverId: 'fivem-ana' });
+
+  assert.equal((await play()).status, 403);
+  const { url } = await (await post('/v1/discord/start', { token })).json();
+  assert.match(url, /^https:\/\/discord\.com\/oauth2\/authorize\?/);
+  const callback = `/v1/discord/callback?code=c&state=${new URL(url).searchParams.get('state')}`;
+  assert.equal((await fetch(base + callback)).status, 200);
+  assert.equal((await fetch(base + callback)).status, 400);
+  assert.equal((await (await post('/v1/heartbeat', { token })).json()).discord, 'ali');
+  assert.equal((await play()).status, 200);
+  assert.equal(gate.setIdentity(token, '198.51.100.9', { id: '1', role: true }), false);
+
+  roles = [];
+  gate.identity(token, '127.0.0.1').checked = 0;
+  assert.equal((await play()).status, 403, 'rol alınınca giremez');
 });

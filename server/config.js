@@ -21,6 +21,7 @@ function validate(c) {
     if (s.status && !['soon', 'maintenance'].includes(s.status)) throw new Error(`status "soon" veya "maintenance" olabilir: ${s.id}`);
     if (!ADDRESS.test(s.address || '')) throw new Error(`Geçersiz adres (ip:port olmalı): ${s.address}`);
   }
+  if (c.discordWebhook && !/^https:\/\//.test(c.discordWebhook)) throw new Error('discordWebhook https adresi olmalı.');
   return c;
 }
 

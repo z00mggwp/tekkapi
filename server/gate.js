@@ -16,7 +16,7 @@ function normalizeIp(value) {
   return String(value || '').trim().replace(/^::ffff:/, '').replace(/^(\d+\.\d+\.\d+\.\d+):\d+$/, '$1');
 }
 
-function createGate({ getConfig, isListed = () => false, now = Date.now }) {
+function createGate({ getConfig, isListed = () => false, findBan = () => null, onEvent = () => {}, now = Date.now }) {
   const sessions = new Map();
 
   const timeouts = () => {
@@ -52,8 +52,14 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
     return Boolean(s);
   }
 
-  /** Whitelist kapalı sunucuda herkes geçer. */
-  const permitted = (server, code) => !server.whitelist || isListed(code, server.id);
+  /** Whitelist kapalı sunucuda herkes geçer; açıksa kod, Discord id veya Discord rolü yeter. */
+  const permitted = (server, who) => !server.whitelist || Boolean(who.role) || isListed(who.code, server.id)
+    || Boolean(who.discordId && isListed(`discord:${who.discordId}`, server.id));
+  const banOf = (who, ip) => findBan([who.code, who.discordId && `discord:${who.discordId}`, ip].filter(Boolean));
+  const banText = (ban) => `Banlandın${ban.reason ? `: ${ban.reason}` : '.'}`;
+  const report = (type, server, who, reason) => onEvent({
+    type, server: server.name || server.id, code: who.code, nick: who.nick, discord: who.discordName, reason,
+  });
 
   function sweep() {
     for (const [token, s] of sessions) if (!alive(s)) sessions.delete(token);
@@ -82,6 +88,15 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
     return Boolean(s);
   }
 
+  const identity = (token, ip) => session(token, ip)?.discord || null;
+
+  /** Discord girişi yalnızca launcher ile aynı IP'den tamamlanabilir (bağlantı tuzağına karşı). */
+  function setIdentity(token, ip, discord) {
+    const s = session(token, ip);
+    if (s) s.discord = discord;
+    return Boolean(s);
+  }
+
   /** Oyuncu launcher'da "Oyna"ya bastı: tek kullanımlık giriş izni. */
   function play(token, ip, { serverId, nick, steam, secret }) {
     const s = session(token, ip);
@@ -90,17 +105,25 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
     s.seen = now();
     if (server.status) return { ok: false, reason: 'closed' };
     s.active.delete(serverId);
-    const code = playerCode(secret);
-    if (!permitted(server, code)) {
-      s.grants.delete(serverId);
-      return { ok: false, reason: 'whitelist', code };
-    }
-    s.grants.set(serverId, {
-      expires: now() + timeouts().grant,
-      code,
+    const who = {
+      code: playerCode(secret),
       nick: String(nick || ''),
-      steam: normalizeSteam(steam),
-    });
+      discordId: s.discord?.id || '',
+      discordName: s.discord?.name || '',
+      role: Boolean(s.discord?.role),
+    };
+    const ban = banOf(who, s.ip);
+    if (ban) {
+      s.grants.delete(serverId);
+      report('banned', server, who, ban.reason);
+      return { ok: false, reason: 'banned', message: banText(ban) };
+    }
+    if (!permitted(server, who)) {
+      s.grants.delete(serverId);
+      report('denied', server, who, 'whitelist');
+      return { ok: false, reason: 'whitelist', code: who.code };
+    }
+    s.grants.set(serverId, { ...who, expires: now() + timeouts().grant, steam: normalizeSteam(steam) });
     return { ok: true };
   }
 
@@ -120,10 +143,14 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
       const grant = s.grants.get(serverId);
       if (s.ip !== ip || !grant || grant.expires < now() || !matches(server, grant, player)) continue;
       s.grants.delete(serverId);
-      if (!permitted(server, grant.code)) continue;
+      if (banOf(grant, ip) || !permitted(server, grant)) continue;
       s.active.set(serverId, { ...grant, seen: now() });
+      report('join', server, grant);
       return { allow: true };
     }
+    const ban = findBan([ip]);
+    if (ban) return { allow: false, reason: banText(ban) };
+    report('denied', server, { nick: player.nick }, 'launcher yok');
     return { allow: false, reason: 'Bu sunucuya yalnızca launcher üzerinden girilebilir.' };
   }
 
@@ -135,7 +162,7 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
     const ip = normalizeIp(player.ip);
     for (const s of sessions.values()) {
       const record = s.active.get(serverId);
-      if (s.ip === ip && record && matches(server, record, player) && permitted(server, record.code)) {
+      if (s.ip === ip && record && matches(server, record, player) && !banOf(record, ip) && permitted(server, record)) {
         record.seen = now();
         return true;
       }
@@ -143,7 +170,7 @@ function createGate({ getConfig, isListed = () => false, now = Date.now }) {
     return false;
   }
 
-  return { createSession, heartbeat, play, check, stillAlive, sweep, playing, status, cancel };
+  return { createSession, heartbeat, play, check, stillAlive, sweep, playing, status, cancel, identity, setIdentity };
 }
 
 module.exports = { createGate, normalizeIp, normalizeSteam, GAMES };

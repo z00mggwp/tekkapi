@@ -97,6 +97,9 @@ function paint() {
   $('nick-row').hidden = server?.game !== 'samp';
   $('code-row').hidden = !server?.whitelist;
   $('code').textContent = state.code;
+  $('discord').hidden = !(config.discordLogin && server?.whitelist);
+  $('discord').textContent = state.discordName ? `Discord: ${state.discordName}` : 'Discord ile giriş';
+  $('discord').disabled = Boolean(state.discordName) || !state.online;
   $('play').disabled = !(server && state.online && !server.status) || Boolean(connecting && !connecting.joined);
 
   $('news').replaceChildren(...config.news.map((n) => {
@@ -265,6 +268,10 @@ $('mute').onclick = () => {
 $('copy').onclick = async () => {
   await api.copyCode();
   $('message').textContent = 'Kod kopyalandı. Yetkiliye gönder.';
+};
+$('discord').onclick = async () => {
+  $('message').textContent = 'Tarayıcıda Discord onayını ver.';
+  await api.discordLogin().catch(() => showError('Discord girişi başlatılamadı.'));
 };
 $('copy-address').onclick = async () => {
   await api.copyAddress(selected);

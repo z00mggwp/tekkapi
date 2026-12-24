@@ -1,8 +1,8 @@
 // TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
 'use strict';
-const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { read, save, watch } = require('./store');
 
 /** Launcher'daki gizli anahtardan herkese söylenebilen oyuncu kodu. */
 function playerCode(secret) {
@@ -10,40 +10,20 @@ function playerCode(secret) {
   return crypto.createHash('sha256').update(secret).digest('hex').slice(0, 12).toUpperCase().match(/.{4}/g).join('-');
 }
 
+/** Oyuncu kodu veya "discord:<kullanıcı id>". */
 function normalizeCode(value) {
-  const hex = String(value || '').toUpperCase().replace(/[^0-9A-F]/g, '');
-  return hex.length === 12 ? hex.match(/.{4}/g).join('-') : '';
+  const text = String(value || '').trim();
+  const discord = /^discord:(\d{15,22})$/i.exec(text);
+  if (discord) return `discord:${discord[1]}`;
+  const hex = text.toUpperCase().replace(/[^0-9A-F]/g, '');
+  return /^[0-9A-F\s-]+$/i.test(text) && hex.length === 12 ? hex.match(/.{4}/g).join('-') : '';
 }
 
-const read = (file) => {
-  if (!fs.existsSync(file)) return [];
-  const list = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!Array.isArray(list)) throw new Error('whitelist.json bir liste olmalı.');
-  return list;
-};
-
-/** Dosya değişince yeniden okur. servers boşsa oyuncu tüm sunuculara girebilir. */
+/** servers boşsa oyuncu tüm sunuculara girebilir. */
 function loader(file, log = console) {
-  let cached = read(file);
-  let mtime = fs.existsSync(file) ? fs.statSync(file).mtimeMs : 0;
-  return (code, serverId) => {
-    try {
-      const m = fs.existsSync(file) ? fs.statSync(file).mtimeMs : 0;
-      if (m !== mtime) {
-        mtime = m;
-        cached = read(file);
-      }
-    } catch (err) {
-      log.error('whitelist.json okunamadı, eskisi kullanılıyor:', err.message);
-    }
-    return cached.some((e) => normalizeCode(e.code) === code && code !== ''
-      && (!e.servers?.length || e.servers.includes(serverId)));
-  };
-}
-
-function save(file, list) {
-  fs.writeFileSync(`${file}.tmp`, JSON.stringify(list, null, 2) + '\n', { mode: 0o600 });
-  fs.renameSync(`${file}.tmp`, file);
+  const list = watch(file, log);
+  return (code, serverId) => code !== '' && list().some((e) => normalizeCode(e.code) === code
+    && (!e.servers?.length || e.servers.includes(serverId)));
 }
 
 function command(file, [action, rawCode, name = '', servers = '']) {
@@ -53,7 +33,7 @@ function command(file, [action, rawCode, name = '', servers = '']) {
   }
   const code = normalizeCode(rawCode);
   if (!['add', 'remove'].includes(action) || !code) {
-    return 'Kullanım: npm run wh -- add KOD "İsim" [sunucu1,sunucu2] | remove KOD | list';
+    return 'Kullanım: npm run wh -- add KOD|discord:ID "İsim" [sunucu1,sunucu2] | remove KOD | list';
   }
   const rest = list.filter((e) => normalizeCode(e.code) !== code);
   if (action === 'add') rest.push({ code, name, servers: servers.split(',').filter(Boolean) });
