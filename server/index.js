@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { createGate, normalizeIp } = require('./gate');
 const { publicConfig, loader, init } = require('./config');
 const whitelist = require('./whitelist');
+const { dataFile } = require('./store');
 const { version } = require('./package.json');
 const bans = require('./bans');
 const { createLog } = require('./webhook');
@@ -171,8 +172,8 @@ if (require.main === module) {
   } else {
     const getConfig = loader(file);
     const { host = '127.0.0.1', port = 8787 } = getConfig();
-    const list = path.resolve(process.env.TEKKAPI_WHITELIST || path.join(path.dirname(file), 'whitelist.json'));
-    const banList = path.resolve(process.env.TEKKAPI_BANS || path.join(path.dirname(file), 'bans.json'));
+    const list = dataFile('whitelist.json', 'TEKKAPI_WHITELIST');
+    const banList = dataFile('bans.json', 'TEKKAPI_BANS');
     const webhook = createLog({ getConfig });
     const admin = createAdmin({
       getConfig,

@@ -1,8 +1,7 @@
 // TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
 'use strict';
 const net = require('node:net');
-const path = require('node:path');
-const { read, save, watch } = require('./store');
+const { dataFile, read, save, watch } = require('./store');
 const { normalizeCode } = require('./whitelist');
 
 /** Banlanabilen: oyuncu kodu, "discord:<id>" veya IPv4 adresi. */
@@ -37,7 +36,7 @@ function command(file, [action, raw, reason = '', days = ''], now = Date.now()) 
 }
 
 if (require.main === module) {
-  const file = path.resolve(process.env.TEKKAPI_BANS || path.join(__dirname, 'bans.json'));
+  const file = dataFile('bans.json', 'TEKKAPI_BANS');
   console.log(command(file, process.argv.slice(2)));
 }
 

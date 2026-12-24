@@ -1,8 +1,7 @@
 // TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
 'use strict';
-const path = require('node:path');
 const crypto = require('node:crypto');
-const { read, save, watch } = require('./store');
+const { dataFile, read, save, watch } = require('./store');
 
 /** Launcher'daki gizli anahtardan herkese söylenebilen oyuncu kodu. */
 function playerCode(secret) {
@@ -43,7 +42,7 @@ function command(file, [action, rawCode, name = '', servers = '']) {
 }
 
 if (require.main === module) {
-  const file = path.resolve(process.env.TEKKAPI_WHITELIST || path.join(__dirname, 'whitelist.json'));
+  const file = dataFile('whitelist.json', 'TEKKAPI_WHITELIST');
   console.log(command(file, process.argv.slice(2)));
 }
 

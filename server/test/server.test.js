@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { createGate, normalizeSteam } = require('../gate');
 const { createServer, keepState } = require('../index');
 const { playerCode, command, loader: whitelist } = require('../whitelist');
@@ -352,4 +353,15 @@ test('yeniden başlatma: oyuncu düşmez, durum dosyasında token yok', () => {
   const third = createGate({ getConfig: config });
   keepState(third, file).stop();
   assert.equal(third.heartbeat(token, IP), false, 'eski durum yüklenmez');
+});
+
+test('komut satırı, TEKKAPI_CONFIG başka klasördeyse de servisin okuduğu dosyaya yazar', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tk-'));
+  const env = { ...process.env, TEKKAPI_CONFIG: path.join(dir, 'config.json') };
+  delete env.TEKKAPI_WHITELIST;
+  delete env.TEKKAPI_BANS;
+  const cli = (script, ...args) => execFileSync(process.execPath, [path.join(__dirname, '..', script), ...args], { env });
+  cli('whitelist.js', 'add', 'AAAA-BBBB-CCCC', 'Ali');
+  cli('bans.js', 'add', '203.0.113.5', 'x');
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['bans.json', 'whitelist.json']);
 });

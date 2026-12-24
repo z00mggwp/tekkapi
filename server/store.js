@@ -1,6 +1,13 @@
 // TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
 'use strict';
 const fs = require('node:fs');
+const path = require('node:path');
+
+/** Servisle komut satırı aynı dosyayı kullansın: liste dosyaları ayar dosyasının yanındadır. */
+function dataFile(name, override, env = process.env) {
+  const config = env.TEKKAPI_CONFIG || path.join(__dirname, 'config.json');
+  return path.resolve(env[override] || path.join(path.dirname(config), name));
+}
 
 const mtime = (file) => (fs.existsSync(file) ? fs.statSync(file).mtimeMs : 0);
 
@@ -34,4 +41,4 @@ function watch(file, log = console) {
   };
 }
 
-module.exports = { read, save, watch };
+module.exports = { dataFile, read, save, watch };

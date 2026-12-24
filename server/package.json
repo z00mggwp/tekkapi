@@ -1,6 +1,6 @@
 {
   "name": "tekkapi-server",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "TekKapı giriş servisi: oyun sunucusuna yalnızca launcher'dan girilmesini sağlar",
   "license": "AGPL-3.0-or-later",

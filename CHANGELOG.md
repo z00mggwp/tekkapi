@@ -1,5 +1,8 @@
 # Değişiklikler
 
+## 0.8.1
+- `npm run wh` / `npm run ban`, ayar dosyası başka klasördeyken servisin okuduğu dosyaya yazar.
+
 ## 0.8.0
 - Servis yeniden başlayınca oyundaki oyuncular düşmez.
 - Panelde son olaylar; `/v1/health` ucu.
