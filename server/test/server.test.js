@@ -90,7 +90,7 @@ test('init rastgele anahtar üretir; bozuk düzenleme eski ayarı korur', () => 
   assert.equal(get().serverKey.length, 48);
   fs.writeFileSync(file, '{bozuk');
   fs.utimesSync(file, new Date(), new Date(Date.now() + 5000));
-  assert.equal(get().servers.length, 5);
+  assert.deepEqual(get().servers.map((s) => s.game), ['fivem']);
 });
 
 test('HTTP: tam akış', async (t) => {

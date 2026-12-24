@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('tekkapi', {
   play: (request) => ipcRenderer.invoke('play', request),
   pickExe: (game) => ipcRenderer.invoke('pick-exe', game),
   copyCode: () => ipcRenderer.invoke('copy-code'),
+  setHideConnect: (value) => ipcRenderer.invoke('set-hide-connect', value),
   progress: (serverId) => ipcRenderer.invoke('progress', serverId),
   cancel: (request) => ipcRenderer.invoke('cancel', request),
   copyAddress: (serverId) => ipcRenderer.invoke('copy-address', serverId),

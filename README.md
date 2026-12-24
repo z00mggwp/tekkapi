@@ -28,7 +28,8 @@ npm start
 ```
 
 Bu, tek sunucun için `config.json` ve rastgele `serverKey` üretir (sunucu kimliği `sunucu`, eklentilerde de
-varsayılan bu). Argümansız `npm run init` beş oyunluk bir örnek yazar. `config.json` içinde sunucu adı, renk, logo, arka plan, sunucu listesi, haberler ve bağlantılar değiştirilir.
+varsayılan bu). Argümansız `npm run init` tek FiveM sunuculu ayar yazar; birden fazla sunucu istersen `config.example.json` içindeki
+gibi `servers` listesine ekle. `config.json` içinde sunucu adı, renk, logo, arka plan, sunucu listesi, haberler ve bağlantılar değiştirilir.
 Dosya kaydedilince servis yeniden başlatmadan okur ve launcherlar birkaç saniye içinde güncellenir.
 
 Servis varsayılan olarak yalnızca `127.0.0.1` dinler. Oyuncuların erişmesi için önüne HTTPS veren bir
@@ -70,6 +71,8 @@ RedM ve SA-MP için oyuncu bir kez `RedM.exe` / `samp.exe` dosyasını gösterir
 | `tips` | Bağlanırken dönen kural ipuçları |
 | `links` | Destek düğmeleri (website, Discord) |
 | `launcher` | `version` ve `url` doluysa eski launcher'larda "yeni sürüm" penceresi çıkar |
+
+Bağlanma ekranını oyuncu **Gizle** düğmesiyle kapatabilir veya ayarlardan tamamen kapatabilir.
 
 Oyuncu sayısı, launcher ile girip eklentinin hâlâ gördüğü oyunculardır.
 

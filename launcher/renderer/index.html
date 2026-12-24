@@ -28,12 +28,14 @@
   </header>
 
   <aside class="left">
-    <h2>SUNUCULAR</h2>
+    <h2 id="servers-title">SUNUCULAR</h2>
+    <div id="solo" hidden><h3 id="solo-name"></h3><p id="solo-game" lang="en"></p><p id="solo-text"></p></div>
     <nav id="servers"></nav>
     <p id="status"></p>
     <label id="nick-row" hidden>Nick <input id="nick" maxlength="24" placeholder="Ad_Soyad"></label>
     <p id="code-row" hidden>Oyuncu kodun <code id="code"></code> <button id="copy">Kopyala</button></p>
     <p id="message" role="status"></p>
+    <button id="show-connect" hidden></button>
     <button id="play" disabled>SUNUCUYA BAĞLAN</button>
   </aside>
 
@@ -59,7 +61,7 @@
       <div class="bar"><i id="fill"></i></div>
       <ol id="stages"><li>Oyun açıldı</li><li>İçerik yükleniyor</li><li>Sunucuya giriş</li></ol>
       <p id="elapsed"></p>
-      <button id="cancel">İptal</button>
+      <div class="row middle"><button id="hide-connect">Gizle</button><button id="cancel">İptal</button></div>
     </div>
     <div class="box tip" id="tip"><h2 id="tip-title"></h2><p id="tip-text"></p></div>
   </div>
@@ -70,7 +72,7 @@
   </div>
 
   <div id="settings" class="overlay" hidden>
-    <div class="box"><h2>AYARLAR</h2><div id="exes"></div><p id="version"></p>
+    <div class="box"><h2>AYARLAR</h2><div id="exes"></div><label class="check"><input id="no-connect" type="checkbox"> Bağlanma ekranını gösterme</label><p id="version"></p>
       <div class="row"><button id="close-settings" class="primary">TAMAM</button></div></div>
   </div>
 

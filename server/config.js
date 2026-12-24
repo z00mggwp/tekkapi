@@ -57,17 +57,14 @@ function loader(file, log = console) {
   };
 }
 
-/** `init fivem 1.2.3.4:30120 "Sunucu Adı"` → yalnızca o sunucu; argümansız → 5 oyunluk örnek. */
-function init(file, [game, address, name] = []) {
+/** Tek sunuculu ayar yazar: `init [oyun] [adres] ["Sunucu Adı"]` (varsayılan oyun fivem). */
+function init(file, [game = 'fivem', address, name] = []) {
   if (fs.existsSync(file)) return false;
   const example = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.example.json'), 'utf8'));
-  if (game) {
-    const server = example.servers.find((s) => s.game === game);
-    if (!server) throw new Error(`Geçersiz oyun "${game}". Seçenekler: ${GAMES.join(', ')}`);
-    example.servers = [{ ...server, id: 'sunucu', address: address || server.address, name: name || server.name }];
-    if (name) example.brand.name = name;
-    delete example.servers[0].status;
-  }
+  const server = example.servers.find((s) => s.game === game);
+  if (!server) throw new Error(`Geçersiz oyun "${game}". Seçenekler: ${GAMES.join(', ')}`);
+  example.servers = [{ ...server, id: 'sunucu', address: address || server.address, name: name || server.name }];
+  if (name) example.brand.name = name;
   example.serverKey = crypto.randomBytes(24).toString('hex');
   validate(example);
   fs.writeFileSync(file, JSON.stringify(example, null, 2) + '\n', { mode: 0o600 });

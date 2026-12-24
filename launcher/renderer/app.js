@@ -71,6 +71,16 @@ function paint() {
 
   if (!config.servers.some((s) => s.id === selected)) selected = config.servers[0]?.id || '';
   const server = current();
+  // Tek sunucuda liste yerine yalnızca o sunucu gösterilir.
+  const solo = config.servers.length === 1;
+  $('solo').hidden = !solo;
+  $('servers').hidden = $('servers-title').hidden = solo;
+  if (solo) {
+    $('solo-name').textContent = server.name;
+    $('solo-game').textContent = GAME_NAMES[server.game] || server.game;
+    $('solo-text').textContent = server.description || '';
+  }
+  $('no-connect').checked = state.settings.hideConnect;
   $('servers').replaceChildren(...config.servers.map((s) => {
     const button = el('button', '', { className: `${s.id === selected ? 'active' : ''} ${s.status ? 'closed' : ''}` });
     const count = CLOSED[s.status] || `${s.players}${s.maxPlayers ? ` / ${s.maxPlayers}` : ''} oyuncu`;
@@ -87,7 +97,7 @@ function paint() {
   $('nick-row').hidden = server?.game !== 'samp';
   $('code-row').hidden = !server?.whitelist;
   $('code').textContent = state.code;
-  $('play').disabled = !(server && state.online && !server.status);
+  $('play').disabled = !(server && state.online && !server.status) || Boolean(connecting && !connecting.joined);
 
   $('news').replaceChildren(...config.news.map((n) => {
     const article = el('article');
@@ -166,25 +176,43 @@ function stopConnecting() {
   connecting = null;
   $('video').pause();
   $('music').pause();
-  $('connect').hidden = $('confirm').hidden = true;
+  $('connect').hidden = $('confirm').hidden = $('show-connect').hidden = true;
+}
+
+/** Ekran gizliyken bağlanma izlenmeye devam eder; düğme durumu gösterir. */
+function hideConnecting() {
+  $('connect').hidden = true;
+  $('video').pause();
+  $('music').pause();
+  $('show-connect').hidden = connecting.joined;
+  paint();
+}
+
+function showConnecting() {
+  $('connect').hidden = false;
+  $('show-connect').hidden = true;
+  if (!$('video').hidden) $('video').play().catch(() => {});
+  if ($('music').getAttribute('src')) $('music').play().catch(() => {});
 }
 
 function startConnecting(server) {
   const brand = state.config.brand;
   source($('video'), brand.video);
-  if (!$('video').hidden) $('video').play().catch(() => {});
   $('mute').hidden = !isUrl(brand.music);
   if (isUrl(brand.music)) {
     $('music').src = brand.music;
     $('music').volume = 0.4;
-    $('music').play().catch(() => {});
+  } else {
+    $('music').removeAttribute('src');
   }
   $('connect-server').textContent = `${server.name} · ${server.address}`;
   $('cancel').textContent = 'İptal';
-  $('connect').hidden = false;
   setStage(0);
   tipAt(0);
   connecting = { serverId: server.id, seconds: 0, running: false, joined: false };
+  if (state.settings.hideConnect) hideConnecting();
+  else showConnecting();
+  $('show-connect').textContent = `${$('stage').textContent} (göster)`;
   connecting.timer = setInterval(async () => {
     const mine = connecting;
     mine.seconds++;
@@ -196,7 +224,12 @@ function startConnecting(server) {
     mine.running ||= result.running;
     mine.joined = result.state === 'joined';
     setStage(mine.joined ? 3 : mine.running ? 2 : 0);
-    if (mine.joined) $('cancel').textContent = 'Ekranı kapat';
+    $('show-connect').textContent = `${$('stage').textContent} (göster)`;
+    if (mine.joined) {
+      $('cancel').textContent = 'Ekranı kapat';
+      $('show-connect').hidden = true;
+      paint();
+    }
   }, 1000);
 }
 
@@ -212,6 +245,12 @@ $('play').onclick = async () => {
 $('cancel').onclick = () => {
   if (connecting.joined) stopConnecting();
   else $('confirm').hidden = false;
+};
+$('hide-connect').onclick = hideConnecting;
+$('show-connect').onclick = showConnecting;
+$('no-connect').onchange = async () => {
+  await api.setHideConnect($('no-connect').checked);
+  await update(true);
 };
 $('confirm-yes').onclick = async () => {
   const { serverId } = connecting;

@@ -127,14 +127,15 @@ async function play({ serverId, nick }) {
 function registerIpc() {
   ipcMain.handle('state', () => {
     const code = playerCode(secret());
-    const { exe, nick, connections = 0, playSeconds = 0 } = readSettings(); // gizli anahtar arayüze gönderilmez
+    const { exe, nick, connections = 0, playSeconds = 0, hideConnect = false } = readSettings(); // gizli anahtar arayüze gönderilmez
     const latest = config?.launcher?.version;
     return {
-      online, config, brandName: brand.name, settings: { exe, nick, connections, playSeconds }, code,
+      online, config, brandName: brand.name, settings: { exe, nick, connections, playSeconds, hideConnect }, code,
       signature: SIGNATURE, needsExe: NEEDS_EXE, version: app.getVersion(),
       update: newer(latest, app.getVersion()) && safeUrl(config.launcher.url) ? { version: latest, url: config.launcher.url } : null,
     };
   });
+  ipcMain.handle('set-hide-connect', (_, value) => saveSettings({ hideConnect: value === true }));
   ipcMain.handle('progress', (_, serverId) => progress(serverId));
   ipcMain.handle('cancel', (_, request) => cancel(request));
   ipcMain.handle('copy-address', (_, serverId) => clipboard.writeText(findServer(serverId)?.address || ''));

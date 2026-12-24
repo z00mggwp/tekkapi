@@ -1,5 +1,9 @@
 # Değişiklikler
 
+## 0.4.0
+- Tek sunucuda liste yerine tek kart; `npm run init` artık tek sunuculu ayar yazar.
+- Bağlanma ekranı "Gizle" ile kapatılabilir veya ayarlardan tamamen kapatılır.
+
 ## 0.3.0
 - Yeni arayüz: başlık, sunucu listesi, güncelleme notları, istatistikler, idari ekip, destek.
 - Bağlanma ekranı (video, müzik, aşamalar, ipuçları, iptal), ayarlar, güncelleme ve hata pencereleri.
