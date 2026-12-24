@@ -23,8 +23,15 @@ function createAdmin({ getConfig, files, configFile, now = Date.now }) {
 
   const perIp = new Map();
 
-  /** Whitelist yüzünden reddedilenler panelde "başvuru" olarak görünür. */
+  const recent = [];
+
+  /** Son olaylar panelde listelenir; whitelist yüzünden reddedilenler ayrıca "başvuru" olur. */
   function record(event) {
+    recent.unshift({
+      type: event.type, server: event.server, who: short(event.nick || event.discord), code: event.code || '',
+      reason: short(event.reason), at: new Date(now()).toISOString(),
+    });
+    recent.length = Math.min(recent.length, 100);
     if (event.type !== 'denied' || event.reason !== 'whitelist' || !event.code) return;
     // Tek bir IP sahte kodlarla listeyi doldurup gerçek başvuruları itemesin.
     const codes = perIp.get(event.ip) || new Map();
@@ -86,11 +93,11 @@ function createAdmin({ getConfig, files, configFile, now = Date.now }) {
       return send(200, fs.readFileSync(path.join(__dirname, 'admin', file), 'utf8'), type);
     }
 
-    const recent = (failures.get(ip) || []).filter((t) => now() - t < 60000);
-    if (recent.length >= 10) return send(429, { error: 'Çok fazla hatalı deneme, bir dakika bekle.' });
+    const tries = (failures.get(ip) || []).filter((t) => now() - t < 60000);
+    if (tries.length >= 10) return send(429, { error: 'Çok fazla hatalı deneme, bir dakika bekle.' });
     if (!crypto.timingSafeEqual(digest(req.headers.authorization), digest(`Bearer ${key}`))) {
       if (failures.size > 10000) failures.clear();
-      failures.set(ip, [...recent, now()]);
+      failures.set(ip, [...tries, now()]);
       return send(401, { error: 'Yönetici anahtarı yanlış.' });
     }
 
@@ -101,6 +108,7 @@ function createAdmin({ getConfig, files, configFile, now = Date.now }) {
       return send(200, {
         servers: getConfig().servers.map((s) => ({ id: s.id, name: s.name, whitelist: Boolean(s.whitelist), players: gate.playing(s.id) })),
         online: gate.online(),
+        events: recent,
         requests: read(files.requests),
         whitelist: read(files.whitelist),
         bans: read(files.bans),

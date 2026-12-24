@@ -6,3 +6,5 @@ server/whitelist.json
 server/bans.json
 server/requests.json
 *.tmp
+server/state.json
+deploy/data/

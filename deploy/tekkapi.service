@@ -1,0 +1,18 @@
+# /etc/systemd/system/tekkapi.service — kullanıcı ve yolları kendine göre değiştir.
+[Unit]
+Description=TekKapı giriş servisi
+After=network.target
+
+[Service]
+User=tekkapi
+WorkingDirectory=/opt/tekkapi/server
+ExecStart=/usr/bin/node index.js
+Restart=always
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/tekkapi/server
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

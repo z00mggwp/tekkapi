@@ -17,7 +17,9 @@ function normalizeIp(value) {
 }
 
 function createGate({ getConfig, isListed = () => false, findBan = () => null, onEvent = () => {}, now = Date.now }) {
+  // Anahtar token'ın özeti: diske yazılan durum dosyasından oturum çalınamaz.
   const sessions = new Map();
+  const hash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 
   const timeouts = () => {
     const c = getConfig();
@@ -51,7 +53,7 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
 
   /** Launcher kapanırken haber verir; oyuncu bir sonraki kontrolde düşer. */
   function end(token, ip) {
-    return Boolean(session(token, ip)) && sessions.delete(String(token));
+    return Boolean(session(token, ip)) && sessions.delete(hash(token));
   }
 
   /** Bağlanma ekranı için: izin bekliyor mu, oyuna girdi mi? */
@@ -91,12 +93,12 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     for (const s of sessions.values()) if (s.ip === ip) sameIp++;
     if (sameIp >= (getConfig().maxSessionsPerIp || 8)) return null;
     const token = crypto.randomBytes(32).toString('hex');
-    sessions.set(token, { ip, seen: now(), grants: new Map(), active: new Map() });
+    sessions.set(hash(token), { ip, seen: now(), grants: new Map(), active: new Map() });
     return token;
   }
 
   function session(token, ip) {
-    const s = sessions.get(String(token));
+    const s = sessions.get(hash(token));
     if (!s || !alive(s) || s.ip !== normalizeIp(ip)) return null;
     return s;
   }
@@ -189,7 +191,24 @@ function createGate({ getConfig, isListed = () => false, findBan = () => null, o
     return false;
   }
 
-  return { createSession, heartbeat, play, check, stillAlive, sweep, playing, status, cancel, identity, setIdentity, online, end };
+  /** Servis yeniden başlayınca oyundakiler düşmesin diye oturumlar saklanır. */
+  function dump() {
+    sweep();
+    return [...sessions].map(([id, s]) => ({
+      id, ip: s.ip, grants: [...s.grants], active: [...s.active],
+      // Discord erişim anahtarı diske yazılmaz.
+      discord: s.discord ? { id: s.discord.id, name: s.discord.name, role: s.discord.role, checked: s.discord.checked } : null,
+    }));
+  }
+
+  /** Geri yüklenen oturuma, launcher nabız gönderene kadar bir zaman aşımı süresi tanınır. */
+  function restore(list) {
+    for (const s of Array.isArray(list) ? list : []) {
+      sessions.set(s.id, { ip: s.ip, seen: now(), grants: new Map(s.grants), active: new Map(s.active), discord: s.discord || null });
+    }
+  }
+
+  return { dump, restore, createSession, heartbeat, play, check, stillAlive, sweep, playing, status, cancel, identity, setIdentity, online, end };
 }
 
 module.exports = { createGate, normalizeIp, normalizeSteam, GAMES };

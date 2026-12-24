@@ -36,6 +36,16 @@ Servis varsayılan olarak yalnızca `127.0.0.1` dinler. Oyuncuların erişmesi i
 ters vekil (Caddy, nginx) koy ve `trustProxy` değerini `true` yap. Vekil `X-Forwarded-For` eklemeli.
 Servis oyuncuların gerçek IPv4 adresini görmeli; oyun sunucusu da aynı adresi görmeli.
 
+Sunucuda sürekli çalışması için (Linux):
+
+```sh
+docker compose -f deploy/docker-compose.yml up -d --build   # ayarlar deploy/data/ içinde oluşur
+docker compose -f deploy/docker-compose.yml exec tekkapi node whitelist.js list
+```
+
+Docker kullanmıyorsan `deploy/tekkapi.service` systemd birimi hazır. Servis yeniden başlasa da oyundakiler düşmez
+(oturumlar `state.json` içinde tutulur). Çalışıp çalışmadığını `/v1/health` adresinden izleyebilirsin.
+
 ### 2. Oyun sunucusu eklentisi
 
 | Oyun | Klasör | Kurulum |

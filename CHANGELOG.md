@@ -1,5 +1,10 @@
 # Değişiklikler
 
+## 0.8.0
+- Servis yeniden başlayınca oyundaki oyuncular düşmez.
+- Panelde son olaylar; `/v1/health` ucu.
+- Docker ve systemd kurulum dosyaları.
+
 ## 0.7.0
 - Panelden görünüm, sunucu, haber, ekip, ipucu ve bağlantı düzenleme.
 - Whitelist başvuru listesi tek IP'den doldurulamaz (saatte 3 farklı kod).

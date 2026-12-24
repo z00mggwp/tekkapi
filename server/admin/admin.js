@@ -79,6 +79,9 @@ async function refresh() {
     ['Onayla', () => act('whitelist/add', { code: r.code, name: r.nick || r.discord }), true],
     ['Sil', () => act('requests/dismiss', { code: r.code })],
   ])));
+  const TYPES = { join: 'girdi', denied: 'reddedildi', banned: 'banlı deneme' };
+  fill('events', data.events.slice(0, 20).map((e) => row(`${e.who || e.code || 'bilinmeyen'} · ${TYPES[e.type] || e.type}`,
+    `${e.server} · ${when(e.at)}${e.reason ? ` · ${e.reason}` : ''}`)));
   fill('online', data.online.map((p) => row(name(p), `${p.code} · ${p.serverId}`, [['Banla', ban(p.code)]])));
   fill('whitelist', data.whitelist.map((w) => row(w.name || w.code, `${w.code}${w.servers?.length ? ` · ${w.servers.join(', ')}` : ''}`, [
     ['Çıkar', () => act('whitelist/remove', { code: w.code })],

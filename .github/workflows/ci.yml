@@ -29,6 +29,17 @@ jobs:
       - run: sudo dpkg --add-architecture i386 && sudo apt-get update && sudo apt-get install -y libc6:i386 libstdc++6:i386 libatomic1:i386
       - run: node test/openmp/run.js
         timeout-minutes: 5
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f deploy/docker-compose.yml up -d --build
+      - run: curl -sf --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8787/v1/health
+      - run: docker compose -f deploy/docker-compose.yml exec -T tekkapi node whitelist.js list
+      - run: docker compose -f deploy/docker-compose.yml stop && sudo test -f deploy/data/state.json
+      - if: failure()
+        run: docker compose -f deploy/docker-compose.yml logs
   windows:
     needs: test
     runs-on: windows-latest

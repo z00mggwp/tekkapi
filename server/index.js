@@ -1,11 +1,13 @@
 // TekKapı · Engin — AGPL-3.0-or-later (bkz. NOTICE)
 'use strict';
+const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { createGate, normalizeIp } = require('./gate');
 const { publicConfig, loader, init } = require('./config');
 const whitelist = require('./whitelist');
+const { version } = require('./package.json');
 const bans = require('./bans');
 const { createLog } = require('./webhook');
 const { createDiscord } = require('./discord');
@@ -60,6 +62,7 @@ function createServer(getConfig, gate = createGate({ getConfig }), discord = cre
       const route = `${req.method} ${req.url.split('?')[0]}`;
       if (admin && await admin.handle(req, res, { ip, gate, readBody: (r) => readBody(r, MAX_ADMIN_BODY) })) return;
 
+      if (route === 'GET /v1/health') return send(200, { ok: true, version });
       if (route === 'GET /v1/config') {
         const data = publicConfig(config);
         data.servers.forEach((s) => { s.players = gate.playing(s.id); });
@@ -141,6 +144,26 @@ function createServer(getConfig, gate = createGate({ getConfig }), discord = cre
   });
 }
 
+/** Oturumları dosyada tutar; bozuk veya eski dosya yok sayılır. */
+function keepState(gate, file, { every = 5000, maxAge = 600000, log = console } = {}) {
+  try {
+    if (Date.now() - fs.statSync(file).mtimeMs < maxAge) gate.restore(JSON.parse(fs.readFileSync(file, 'utf8')));
+  } catch (err) {
+    if (err.code !== 'ENOENT') log.error('Durum dosyası okunamadı:', err.message);
+  }
+  const save = () => {
+    try {
+      fs.writeFileSync(`${file}.tmp`, JSON.stringify(gate.dump()), { mode: 0o600 });
+      fs.renameSync(`${file}.tmp`, file);
+    } catch (err) {
+      log.error('Durum dosyası yazılamadı:', err.message);
+    }
+  };
+  const timer = setInterval(save, every);
+  timer.unref();
+  return { save, stop: () => clearInterval(timer) };
+}
+
 if (require.main === module) {
   const file = path.resolve(process.env.TEKKAPI_CONFIG || path.join(__dirname, 'config.json'));
   if (process.argv.includes('--init')) {
@@ -167,8 +190,11 @@ if (require.main === module) {
         }
       },
     });
-    createServer(getConfig, gate, createDiscord({ getConfig }), admin).listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
+    const state = keepState(gate, path.join(path.dirname(file), 'state.json'));
+    createServer(getConfig, gate, createDiscord({ getConfig }), admin)
+      .listen(port, host, () => console.log(`TekKapı · Engin — http://${host}:${port}`));
+    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { state.save(); process.exit(0); });
   }
 }
 
-module.exports = { createServer };
+module.exports = { createServer, keepState };

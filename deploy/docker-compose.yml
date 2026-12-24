@@ -1,0 +1,10 @@
+services:
+  tekkapi:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    # Oyuncuların gerçek IP'si gerekir; servis yine yalnızca config.json'daki "host" adresini dinler.
+    network_mode: host
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

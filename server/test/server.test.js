@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createGate, normalizeSteam } = require('../gate');
-const { createServer } = require('../index');
+const { createServer, keepState } = require('../index');
 const { playerCode, command, loader: whitelist } = require('../whitelist');
 const bans = require('../bans');
 const { createLog } = require('../webhook');
@@ -330,4 +330,26 @@ test('panelden ayar düzenleme sırlara dokunmaz, bozuk ayarı yazmaz; başvuru 
   for (let i = 0; i < 20; i++) ask(i, '1.1.1.1');
   ask(99, '2.2.2.2');
   assert.deepEqual(JSON.parse(fs.readFileSync(files.requests, 'utf8')).map((r) => r.code), ['C99', 'C2', 'C1', 'C0']);
+});
+
+test('yeniden başlatma: oyuncu düşmez, durum dosyasında token yok', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tk-')), 'state.json');
+  const first = createGate({ getConfig: config });
+  const token = first.createSession(IP);
+  first.play(token, IP, { serverId: 'fivem-ana' });
+  first.check('fivem-ana', { ip: IP });
+  const state = keepState(first, file);
+  state.save();
+  state.stop();
+  assert.ok(!fs.readFileSync(file, 'utf8').includes(token));
+
+  const second = createGate({ getConfig: config });
+  keepState(second, file).stop();
+  assert.equal(second.stillAlive('fivem-ana', { ip: IP }), true);
+  assert.equal(second.heartbeat(token, IP), true);
+
+  fs.utimesSync(file, new Date(), new Date(Date.now() - 3600000));
+  const third = createGate({ getConfig: config });
+  keepState(third, file).stop();
+  assert.equal(third.heartbeat(token, IP), false, 'eski durum yüklenmez');
 });
